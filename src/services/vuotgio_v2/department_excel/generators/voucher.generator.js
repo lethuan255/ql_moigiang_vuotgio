@@ -176,7 +176,7 @@ class VoucherGenerator {
             },
         });
 
-        [6, 9, 8, 13, 42, 24].forEach((width, idx) => {
+        [6, 9, 8, 13, 42, 24, 6, 30, 6].forEach((width, idx) => {
             ws.getColumn(idx + 1).width = width;
         });
 
@@ -284,6 +284,20 @@ class VoucherGenerator {
                 size: 11, hAlign: 'right', numFmt: MONEY_FMT, border: true,
             });
 
+            // Auxiliary reference columns H, I (outside print area A:F, leaving column G blank)
+            const deptName = dept.khoa || dept.maKhoa || 'Khác';
+            row.getCell(8).value = summaryRef
+                ? { formula: `${summaryRef}!B${summaryRow}`, result: deptName }
+                : deptName;
+            _styleCell(row.getCell(8), {
+                size: 11, hAlign: 'left', indent: 1, wrapText: true, border: true,
+            });
+
+            row.getCell(9).value = idx + 1;
+            _styleCell(row.getCell(9), {
+                size: 11, hAlign: 'center', border: true,
+            });
+
             row.height = 22;
             currentRow += 1;
         });
@@ -309,22 +323,23 @@ class VoucherGenerator {
         _styleCell(totalAmountCell, {
             bold: true, size: 11, hAlign: 'right', numFmt: MONEY_FMT, border: true,
         });
+
         ws.getRow(totalRow).height = 22;
 
         // Fixed amount & amount in words
         const fixedRow = totalRow + 1;
         _mergeAndStyle(ws, fixedRow, 1, fixedRow, 5, 'Ấn định số tiền chi bảng kê này là:', {
-            bold: true, size: 11, hAlign: 'left', indent: 2,
+            bold: true, size: 11, hAlign: 'left', indent: 2, border: true,
         });
         const fixedAmountCell = ws.getCell(fixedRow, 6);
         fixedAmountCell.value = { formula: `F${totalRow}`, result: roundedGrandTotal };
-        _styleCell(fixedAmountCell, { bold: true, size: 11, hAlign: 'right', numFmt: MONEY_FMT });
+        _styleCell(fixedAmountCell, { bold: true, size: 11, hAlign: 'right', numFmt: MONEY_FMT, border: true });
         ws.getRow(fixedRow).height = 22;
 
         const wordsRow = fixedRow + 1;
         const wordsText = PaymentCalculator.numberToWordsVi(Math.round(roundedGrandTotal));
         _mergeAndStyle(ws, wordsRow, 1, wordsRow, 6, wordsText, {
-            bold: true, italic: true, size: 11, hAlign: 'left', wrapText: true,
+            bold: true, italic: true, size: 11, hAlign: 'left', wrapText: true, border: true,
         });
         ws.getRow(wordsRow).height = 24;
 
@@ -359,13 +374,15 @@ class VoucherGenerator {
         });
         ws.getRow(date2Row).height = 20;
 
-        _renderSignaturePair(
+        const sig2EndRow = _renderSignaturePair(
             ws,
             date2Row + 1,
             { c1: 1, c2: 4, title: 'Cơ quan tài chính', subtitle: '(Ký, họ tên)',           name: 'Đặng Thị Hồng Nhung' },
             { c1: 5, c2: 6, title: 'Thủ trưởng đơn vị',  subtitle: '(Ký, họ tên, đóng dấu)', name: 'Hoàng Văn Thức' },
             5
         );
+
+        ws.pageSetup.printArea = `A1:F${sig2EndRow}`;
 
         return ws;
     }
