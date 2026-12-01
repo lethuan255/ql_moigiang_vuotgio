@@ -2,6 +2,7 @@ const ExcelJS = require("exceljs");
 const createPoolConnection = require("../../config/databasePool");
 const exportRepo = require("../../repositories/nckh_v3/export.repo");
 const statsService = require("./stats.service");
+const detailStatsService = require("./detailStats.service");
 const { STATS_SCOPE } = require("../../config/nckh_v3/statsScope");
 const { NCKH_TYPE_OPTIONS } = require("../../config/nckh_v3/types");
 
@@ -619,6 +620,247 @@ class ExportService {
       sortedGroups[lbl] = groups[lbl];
     });
     return sortedGroups;
+  }
+
+  /**
+   * Export detailed NCKH records (all fields per NCKH type) to Excel.
+   */
+  async exportDetailStats(namHoc, scope, options = {}) {
+    const yearFilter = resolveExportYearFilter(namHoc, options);
+    const {
+      type = "de-tai-du-an",
+      khoaId = "ALL",
+      lecturerId = "",
+      keyword = "",
+    } = options;
+
+    const result = await detailStatsService.getDetailRecords({
+      namHoc: yearFilter.namHoc,
+      namHocFrom: options.namHocFrom,
+      namHocTo: options.namHocTo,
+      type,
+      khoaId,
+      lecturerId,
+      keyword,
+      scope,
+    });
+
+    const workbook = this._createWorkbook();
+    workbook.calcProperties.fullCalcOnLoad = true;
+
+    const scopeLabel = scope === STATS_SCOPE.PREVIEW ? "DỰ KIẾN" : "CHÍNH THỨC";
+    const filterParts = [
+      `Năm học: ${yearFilter.label}`,
+      `Khoa/Đơn vị: ${result.filterInfo?.khoaName || "Tất cả"}`,
+      `Giảng viên: ${result.filterInfo?.lecturerName || "Tất cả"}`,
+    ];
+    if (String(keyword || "").trim()) {
+      filterParts.push(`Từ khóa: "${String(keyword).trim()}"`);
+    }
+    const filterSubtitle = filterParts.join("  |  ");
+
+    if (result.isAll) {
+      const summarySheet = workbook.addWorksheet("Tổng hợp các mục");
+      this._renderDetailSummarySheet(summarySheet, result.sections, scopeLabel, filterSubtitle);
+
+      for (const section of result.sections) {
+        if (!section.records || section.records.length === 0) continue;
+        const sheetName = this._safeSheetName(section.typeMeta.label);
+        const ws = workbook.addWorksheet(sheetName);
+        this._renderDetailSheet(
+          ws,
+          `THỐNG KÊ CHI TIẾT ${scopeLabel} - ${section.typeMeta.label.toUpperCase()}`,
+          filterSubtitle,
+          section.columns,
+          section.records
+        );
+      }
+
+      return workbook;
+    }
+
+    const sheetName = this._safeSheetName(result.typeMeta.label);
+    const worksheet = workbook.addWorksheet(sheetName);
+    this._renderDetailSheet(
+      worksheet,
+      `THỐNG KÊ CHI TIẾT ${scopeLabel} - ${result.typeMeta.label.toUpperCase()}`,
+      filterSubtitle,
+      result.columns,
+      result.records
+    );
+
+    return workbook;
+  }
+
+  _formatDetailDate(value) {
+    if (!value) return "";
+    const d = new Date(value);
+    if (Number.isNaN(d.getTime())) return String(value);
+    const day = String(d.getDate()).padStart(2, "0");
+    const month = String(d.getMonth() + 1).padStart(2, "0");
+    const year = d.getFullYear();
+    return `${day}/${month}/${year}`;
+  }
+
+  _formatDetailExcelValue(col, record, rowIndex) {
+    if (col.format === "index") return rowIndex + 1;
+    const raw = record[col.key];
+    if (col.format === "hours") {
+      return Number(raw || 0);
+    }
+    if (col.format === "number") {
+      return raw !== null && raw !== undefined && raw !== "" ? Number(raw) : "";
+    }
+    if (col.format === "date") {
+      return this._formatDetailDate(raw);
+    }
+    return raw !== null && raw !== undefined ? String(raw) : "";
+  }
+
+  _renderDetailSummarySheet(worksheet, sections, scopeLabel, filterSubtitle) {
+    worksheet.mergeCells("A1:C1");
+    const titleCell = worksheet.getCell("A1");
+    titleCell.value = `TỔNG HỢP CHI TIẾT CÁC MỤC NCKH (${scopeLabel})`;
+    titleCell.font = { size: 14, bold: true };
+    titleCell.alignment = { horizontal: "center" };
+
+    worksheet.mergeCells("A2:C2");
+    const subCell = worksheet.getCell("A2");
+    subCell.value = filterSubtitle;
+    subCell.font = { size: 11, italic: true };
+    subCell.alignment = { horizontal: "center" };
+
+    worksheet.addRow([]);
+    const headerRow = worksheet.addRow(["Mục NCKH", "Số công trình", "Tổng số tiết"]);
+    headerRow.font = { bold: true };
+    headerRow.eachCell((cell) => {
+      cell.border = { top: { style: "thin" }, left: { style: "thin" }, bottom: { style: "thin" }, right: { style: "thin" } };
+      cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFE0E0E0" } };
+      cell.alignment = { horizontal: "center", vertical: "middle" };
+    });
+
+    const firstDataRow = headerRow.number + 1;
+    let totalWorks = 0;
+    let totalHours = 0;
+
+    (sections || []).forEach((sec) => {
+      const count = (sec.records || []).length;
+      const hours = Number(sec.totalHours || 0);
+      totalWorks += count;
+      totalHours += hours;
+
+      const row = worksheet.addRow([sec.typeMeta.label, count, hours]);
+      row.eachCell((cell, colNum) => {
+        cell.border = { top: { style: "thin" }, left: { style: "thin" }, bottom: { style: "thin" }, right: { style: "thin" } };
+        cell.alignment = { horizontal: colNum === 1 ? "left" : "center", vertical: "middle" };
+        if (colNum === 2) cell.numFmt = "#,##0";
+        if (colNum === 3) cell.numFmt = "#,##0.00";
+      });
+    });
+
+    const lastDataRow = worksheet.rowCount;
+    const totalRow = worksheet.addRow([
+      "TỔNG CỘNG",
+      { formula: sections.length ? `SUM(B${firstDataRow}:B${lastDataRow})` : "0", result: totalWorks },
+      { formula: sections.length ? `SUM(C${firstDataRow}:C${lastDataRow})` : "0", result: totalHours },
+    ]);
+    totalRow.font = { bold: true };
+    totalRow.eachCell((cell, colNum) => {
+      cell.border = { top: { style: "thin" }, left: { style: "thin" }, bottom: { style: "thin" }, right: { style: "thin" } };
+      cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFEFF6FF" } };
+      cell.alignment = { horizontal: colNum === 1 ? "left" : "center", vertical: "middle" };
+      if (colNum === 2) cell.numFmt = "#,##0";
+      if (colNum === 3) cell.numFmt = "#,##0.00";
+    });
+
+    worksheet.columns = [{ width: 38 }, { width: 18 }, { width: 20 }];
+    worksheet.views = [{ state: "frozen", ySplit: headerRow.number }];
+  }
+
+  _renderDetailSheet(worksheet, title, filterSubtitle, columns, records) {
+    const colCount = Math.max(1, columns.length);
+    const endColumn = this._excelColumnName(colCount);
+
+    worksheet.mergeCells(`A1:${endColumn}1`);
+    const titleCell = worksheet.getCell("A1");
+    titleCell.value = title;
+    titleCell.font = { size: 14, bold: true };
+    titleCell.alignment = { horizontal: "center" };
+
+    worksheet.mergeCells(`A2:${endColumn}2`);
+    const subCell = worksheet.getCell("A2");
+    subCell.value = filterSubtitle;
+    subCell.font = { size: 11, italic: true };
+    subCell.alignment = { horizontal: "center" };
+
+    worksheet.addRow([]);
+
+    const headerRow = worksheet.addRow(columns.map((col) => col.label));
+    headerRow.font = { bold: true };
+    headerRow.height = 28;
+    headerRow.eachCell((cell) => {
+      cell.border = { top: { style: "thin" }, left: { style: "thin" }, bottom: { style: "thin" }, right: { style: "thin" } };
+      cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFE0E0E0" } };
+      cell.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
+    });
+
+    const firstDataRow = worksheet.rowCount + 1;
+
+    if (!records || records.length === 0) {
+      const emptyRow = worksheet.addRow(["Không có dữ liệu phù hợp với điều kiện lọc", ...Array(colCount - 1).fill("")]);
+      worksheet.mergeCells(`A${emptyRow.number}:${endColumn}${emptyRow.number}`);
+      emptyRow.getCell(1).alignment = { horizontal: "center", vertical: "middle" };
+      emptyRow.getCell(1).font = { italic: true, color: { argb: "FF64748B" } };
+    } else {
+      records.forEach((rec, idx) => {
+        const values = columns.map((col) => this._formatDetailExcelValue(col, rec, idx));
+        const dataRow = worksheet.addRow(values);
+        dataRow.eachCell((cell, colNumber) => {
+          const colMeta = columns[colNumber - 1] || {};
+          cell.border = { top: { style: "thin" }, left: { style: "thin" }, bottom: { style: "thin" }, right: { style: "thin" } };
+          cell.alignment = {
+            horizontal: colMeta.align || "left",
+            vertical: "middle",
+            wrapText: true,
+          };
+          if (colMeta.format === "hours") {
+            cell.numFmt = "#,##0.00";
+          } else if (colMeta.format === "number") {
+            cell.numFmt = "#,##0";
+          }
+        });
+      });
+
+      const lastDataRow = worksheet.rowCount;
+      const totalValues = columns.map((col, idx) => {
+        if (idx === 0) return "";
+        if (col.key === "tenCongTrinh") return `Tổng cộng: ${records.length} công trình`;
+        if (col.format === "hours") {
+          const colLetter = this._excelColumnName(idx + 1);
+          const sum = records.reduce((acc, r) => acc + Number(r[col.key] || 0), 0);
+          return { formula: `SUM(${colLetter}${firstDataRow}:${colLetter}${lastDataRow})`, result: sum };
+        }
+        return "";
+      });
+
+      const totalRow = worksheet.addRow(totalValues);
+      totalRow.font = { bold: true };
+      totalRow.eachCell((cell, colNumber) => {
+        const colMeta = columns[colNumber - 1] || {};
+        cell.border = { top: { style: "thin" }, left: { style: "thin" }, bottom: { style: "thin" }, right: { style: "thin" } };
+        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFEFF6FF" } };
+        cell.alignment = {
+          horizontal: colMeta.format === "hours" ? "center" : "left",
+          vertical: "middle",
+        };
+        if (colMeta.format === "hours") {
+          cell.numFmt = "#,##0.00";
+        }
+      });
+    }
+
+    worksheet.columns = columns.map((col) => ({ width: col.width || 20 }));
+    worksheet.views = [{ state: "frozen", ySplit: headerRow.number }];
   }
 }
 

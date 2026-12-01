@@ -17,6 +17,7 @@ const recordController = require("../controllers/nckh_v3/record.controller");
 const adminController = require("../controllers/nckh_v3/adminQuyDinh.controller");
 const statsController = require("../controllers/nckh_v3/stats.controller");
 const officialStatsController = require("../controllers/nckh_v3/officialStats.controller");
+const detailStatsController = require("../controllers/nckh_v3/detailStats.controller");
 const exportController = require("../controllers/nckh_v3/export.controller");
 const lecturerReportController = require("../controllers/nckh_v3/lecturerReport.controller");
 const { STATS_SCOPE } = require("../config/nckh_v3/statsScope");
@@ -202,16 +203,22 @@ router.get("/xem-chung", (req, res) => {
 
 const officialStats = statsController.createStatsController(STATS_SCOPE.OFFICIAL);
 const previewStats = statsController.createStatsController(STATS_SCOPE.PREVIEW);
+const officialDetailStats = detailStatsController.createDetailStatsController(STATS_SCOPE.OFFICIAL);
+const previewDetailStats = detailStatsController.createDetailStatsController(STATS_SCOPE.PREVIEW);
 
 router.get("/thong-ke", officialStatsController.renderPage);
 router.get("/thong-ke-du-kien", (_req, res) => {
 	res.render("nckh_v3/stats_official.ejs", { statsScope: STATS_SCOPE.PREVIEW });
 });
+router.get("/thong-ke-chi-tiet", officialDetailStats.renderPage);
+router.get("/thong-ke-chi-tiet-du-kien", previewDetailStats.renderPage);
 router.get("/thong-ke/giang-vien", (_req, res) => res.render("nckh_v3/stats_lecturer.ejs"));
 router.get("/thong-ke/khoa", (_req, res) => res.render("nckh_v3/stats_faculty.ejs"));
 router.get("/thong-ke/hoc-vien", (_req, res) => res.render("nckh_v3/stats_institute.ejs"));
 
 router.get("/stats/filters", officialStats.getFilters);
+router.get("/stats/chi-tiet/filters", officialDetailStats.getFilters);
+router.get("/stats/chi-tiet", officialDetailStats.list);
 router.get("/stats/giang-vien", officialStats.lecturerSummary);
 router.get("/stats/giang-vien/:lecturerId/cong-trinh", officialStats.lecturerRecords);
 router.get("/stats/khoa", officialStats.facultySummary);
@@ -220,6 +227,8 @@ router.get("/stats/hoc-vien", officialStats.instituteSummary);
 router.get("/stats/hoc-vien/cong-trinh", officialStats.instituteRecords);
 
 router.get("/stats/preview/filters", previewStats.getFilters);
+router.get("/stats/preview/chi-tiet/filters", previewDetailStats.getFilters);
+router.get("/stats/preview/chi-tiet", previewDetailStats.list);
 router.get("/stats/preview/giang-vien", previewStats.lecturerSummary);
 router.get("/stats/preview/giang-vien/:lecturerId/cong-trinh", previewStats.lecturerRecords);
 router.get("/stats/preview/khoa", previewStats.facultySummary);
@@ -228,6 +237,8 @@ router.get("/stats/preview/hoc-vien", previewStats.instituteSummary);
 router.get("/stats/preview/hoc-vien/cong-trinh", previewStats.instituteRecords);
 
 // Export APIs
+router.get("/export/stats/chi-tiet", (req, res) => exportController.exportDetailStats(req, res, STATS_SCOPE.OFFICIAL));
+router.get("/export/stats/preview/chi-tiet", (req, res) => exportController.exportDetailStats(req, res, STATS_SCOPE.PREVIEW));
 router.get("/export/stats/giang-vien", (req, res) => exportController.exportLecturerStats(req, res, STATS_SCOPE.OFFICIAL));
 router.get("/export/stats/khoa", (req, res) => exportController.exportFacultyStats(req, res, STATS_SCOPE.OFFICIAL));
 router.get("/export/stats/hoc-vien", (req, res) => exportController.exportInstituteStats(req, res, STATS_SCOPE.OFFICIAL));
