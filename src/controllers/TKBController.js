@@ -1,8 +1,6 @@
 const createPoolConnection = require("../config/databasePool");
 const pool = require("../config/Pool");
-const XLSX = require("xlsx");
-const fs = require("fs");
-const path = require("path");
+const ExcelJS = require("exceljs");
 
 const tkbServices = require("../services/tkbServices");
 const QcTkbFactory = require("../services/qcTkb/QcTkbFactory");
@@ -663,121 +661,292 @@ const deleteTKB = async (req, res) => {
 
 // Xuất file excel
 
+const TKB_EXPORT_COLUMNS = [
+  { header: "STT", minWidth: 7, maxWidth: 10, align: "center" },
+  { header: "Số TC", minWidth: 8, maxWidth: 10, align: "center" },
+  { header: "Lớp học phần", minWidth: 30, maxWidth: 55, align: "left" },
+  { header: "Giáo viên", minWidth: 22, maxWidth: 38, align: "left" },
+  { header: "Lên lớp", minWidth: 10, maxWidth: 12, align: "center" },
+  { header: "Số SV", minWidth: 10, maxWidth: 12, align: "center" },
+  { header: "Hệ số lớp đông", minWidth: 16, maxWidth: 18, align: "center" },
+  {
+    header: "Hệ số lên lớp ngoài giờ HC/ Thạc sĩ/ Tiến sĩ",
+    minWidth: 24,
+    maxWidth: 30,
+    align: "center",
+  },
+  { header: "Ngày BĐ", minWidth: 14, maxWidth: 16, align: "center" },
+  { header: "Ngày KT", minWidth: 14, maxWidth: 16, align: "center" },
+  { header: "Hệ đào tạo", minWidth: 14, maxWidth: 25, align: "center" },
+  { header: "QC", minWidth: 10, maxWidth: 14, align: "center" },
+];
+
+const THIN_BORDER = {
+  top: { style: "thin" },
+  left: { style: "thin" },
+  bottom: { style: "thin" },
+  right: { style: "thin" },
+};
+
+function sanitizeWorksheetName(name, usedNames) {
+  const cleaned = String(name || "Sheet")
+    .replace(/[:\\/?*\[\]]/g, "_")
+    .trim() || "Sheet";
+
+  let candidate = cleaned.slice(0, 31);
+  let suffix = 2;
+  while (usedNames.has(candidate)) {
+    const suffixText = `_${suffix++}`;
+    candidate = cleaned.slice(0, 31 - suffixText.length) + suffixText;
+  }
+  usedNames.add(candidate);
+  return candidate;
+}
+
+function estimateWrappedLines(value, colWidth) {
+  if (value === null || value === undefined || value === "") return 1;
+  const effectiveWidth = Math.max(1, Math.floor((colWidth - 2) * 0.9));
+  return String(value)
+    .split(/\r?\n/)
+    .reduce(
+      (total, line) =>
+        total + Math.max(1, Math.ceil(line.length / effectiveWidth)),
+      0
+    );
+}
+
+function mapRowToTkbExportValues(item, stt) {
+  return [
+    stt,
+    item.credit_hours,
+    item.course_name,
+    item.lecturer,
+    item.ll_total,
+    item.student_quantity,
+    item.student_bonus,
+    item.bonus_time,
+    formatDate(item.start_date),
+    formatDate(item.end_date),
+    item.he_dao_tao,
+    item.qc,
+  ];
+}
+
+async function fetchTkbExportSections(connection, { major, dot, ki_hoc, nam_hoc }) {
+  let majors = [major];
+  if (major === "ALL") {
+    const [majorRows] = await connection.query(
+      "SELECT DISTINCT major FROM course_schedule_details WHERE dot = ? and ki_hoc = ? and nam_hoc = ?",
+      [dot, ki_hoc, nam_hoc]
+    );
+    majors = majorRows.map((row) => row.major);
+  }
+
+  const sections = [];
+  for (const m of majors) {
+    const query = `SELECT 
+      id,
+      credit_hours,
+      course_name,
+      lecturer,
+      student_quantity,
+      ll_total,
+      bonus_time,
+      student_bonus,
+      start_date,
+      end_date,
+      he_dao_tao,
+      qc 
+      FROM course_schedule_details WHERE dot = ? and ki_hoc = ? and nam_hoc = ? AND major = ?`;
+    const [rows] = await connection.query(query, [dot, ki_hoc, nam_hoc, m]);
+    if (rows.length > 0) {
+      sections.push({ major: m, rows });
+    }
+  }
+  return sections;
+}
+
+function addTkbWorksheet(
+  workbook,
+  { sheetName, title, sections, showSectionHeader }
+) {
+  const worksheet = workbook.addWorksheet(sheetName);
+  const totalColumns = TKB_EXPORT_COLUMNS.length;
+
+  // Dòng tiêu đề chính
+  const titleRow = worksheet.addRow([title]);
+  worksheet.mergeCells(titleRow.number, 1, titleRow.number, totalColumns);
+  titleRow.height = 28;
+  titleRow.getCell(1).font = {
+    name: "Times New Roman",
+    size: 14,
+    bold: true,
+  };
+  titleRow.getCell(1).alignment = {
+    horizontal: "center",
+    vertical: "middle",
+    wrapText: true,
+  };
+
+  // Dòng trống ngăn cách
+  const spacerRow = worksheet.addRow([]);
+  spacerRow.height = 10;
+
+  // Dòng tiêu đề cột
+  const headerRow = worksheet.addRow(TKB_EXPORT_COLUMNS.map((c) => c.header));
+  headerRow.eachCell((cell) => {
+    cell.font = { name: "Times New Roman", size: 11, bold: true };
+    cell.alignment = {
+      horizontal: "center",
+      vertical: "middle",
+      wrapText: true,
+    };
+    cell.fill = {
+      type: "pattern",
+      pattern: "solid",
+      fgColor: { argb: "FFE9EEF5" },
+    };
+    cell.border = THIN_BORDER;
+  });
+
+  // Theo dõi độ dài lớn nhất theo từng cột để auto-fit chiều rộng
+  const maxContentLengths = TKB_EXPORT_COLUMNS.map((col) => col.minWidth);
+  const trackedRows = [];
+  let stt = 1;
+
+  for (const section of sections) {
+    if (showSectionHeader) {
+      const sectionRow = worksheet.addRow([
+        `Học phần thuộc khoa ${section.major}`,
+      ]);
+      worksheet.mergeCells(sectionRow.number, 1, sectionRow.number, totalColumns);
+      sectionRow.height = 24;
+      for (let col = 1; col <= totalColumns; col++) {
+        const cell = sectionRow.getCell(col);
+        cell.font = { name: "Times New Roman", size: 11, bold: true };
+        cell.alignment = {
+          horizontal: "left",
+          vertical: "middle",
+          wrapText: true,
+        };
+        cell.fill = {
+          type: "pattern",
+          pattern: "solid",
+          fgColor: { argb: "FFF5F5F5" },
+        };
+        cell.border = THIN_BORDER;
+      }
+    }
+
+    for (const item of section.rows) {
+      const rowValues = mapRowToTkbExportValues(item, stt++);
+      const dataRow = worksheet.addRow(rowValues);
+
+      rowValues.forEach((val, colIdx) => {
+        const colConfig = TKB_EXPORT_COLUMNS[colIdx];
+        const lineLen =
+          val === null || val === undefined
+            ? 0
+            : String(val)
+                .split(/\r?\n/)
+                .reduce((max, line) => Math.max(max, line.length), 0);
+        if (lineLen + 4 > maxContentLengths[colIdx]) {
+          maxContentLengths[colIdx] = lineLen + 4;
+        }
+
+        const cell = dataRow.getCell(colIdx + 1);
+        cell.font = { name: "Times New Roman", size: 11 };
+        cell.alignment = {
+          horizontal: colConfig.align,
+          vertical: "middle",
+          wrapText: true,
+        };
+        cell.border = THIN_BORDER;
+      });
+
+      trackedRows.push({ row: dataRow, values: rowValues });
+    }
+  }
+
+  // Áp dụng độ rộng cột nằm trong [minWidth, maxWidth]
+  const colWidths = TKB_EXPORT_COLUMNS.map((col, idx) => {
+    const width = Math.min(
+      col.maxWidth,
+      Math.max(col.minWidth, maxContentLengths[idx])
+    );
+    worksheet.getColumn(idx + 1).width = width;
+    return width;
+  });
+
+  // Tính chiều cao hàng dựa trên số dòng khi wrapText để không bị che/cắt chữ
+  const headerMaxLines = TKB_EXPORT_COLUMNS.reduce(
+    (max, col, idx) =>
+      Math.max(max, estimateWrappedLines(col.header, colWidths[idx])),
+    1
+  );
+  headerRow.height = Math.max(30, headerMaxLines * 17 + 8);
+
+  for (const { row, values } of trackedRows) {
+    const maxLines = values.reduce(
+      (max, val, idx) =>
+        Math.max(max, estimateWrappedLines(val, colWidths[idx])),
+      1
+    );
+    row.height = Math.max(22, maxLines * 17 + 6);
+  }
+}
+
+async function sendWorkbookResponse(res, workbook, fileName) {
+  const buffer = await workbook.xlsx.writeBuffer();
+  res.setHeader(
+    "Content-Type",
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+  );
+  res.setHeader("Content-Disposition", `attachment; filename="${fileName}"`);
+  res.send(buffer);
+}
+
 const exportMultipleWorksheets = async (req, res) => {
   const { major, dot, ki_hoc, nam_hoc } = req.query;
   let connection;
 
   try {
-    // Kết nối database từ pool
     connection = await createPoolConnection();
-
-    // Nếu `major = "ALL"`, lấy danh sách tất cả các ngành
-    let majors = [major];
-    if (major === "ALL") {
-      const [majorRows] = await connection.query(
-        "SELECT DISTINCT major FROM course_schedule_details WHERE dot = ? and ki_hoc = ? and nam_hoc = ?",
-        [dot, ki_hoc, nam_hoc]
-      );
-      majors = majorRows.map((row) => row.major);
-    }
-
-    // **📌 Tạo workbook**
-    const wb = XLSX.utils.book_new();
-
-    for (const m of majors) {
-      // Truy vấn lấy dữ liệu theo từng major
-      let query =
-        `SELECT 
-        id,
-        credit_hours,
-        course_name,
-        lecturer,
-        student_quantity,
-        ll_total,
-        bonus_time,
-        student_bonus,
-        start_date,
-        end_date,
-        he_dao_tao,
-        qc 
-        FROM course_schedule_details WHERE dot = ? and ki_hoc = ? and nam_hoc = ? AND major = ?`;
-      let params = [dot, ki_hoc, nam_hoc, m];
-
-      const [rows] = await connection.query(query, params);
-      if (rows.length === 0) continue; // Bỏ qua nếu không có dữ liệu
-
-      // Định nghĩa tiêu đề cột
-      const headers = [
-        "STT",
-        "Số TC",
-        "Lớp học phần",
-        "Giáo viên",
-        //"Số tiết CTĐT",
-        "Lên lớp",
-        "Số SV",
-        "Hệ số lớp đông",
-        "Hệ số lên lớp ngoài giờ HC/ Thạc sĩ/ Tiến sĩ",
-        "Ngày BĐ",
-        "Ngày KT",
-        "Hệ đào tạo",
-        "QC",
-      ];
-
-      // **📌 Dữ liệu Excel**
-      const excelData = rows.map((item, index) => [
-        index + 1, // STT
-        item.credit_hours,
-        item.course_name,
-        item.lecturer,
-        item.ll_total,
-        item.student_quantity,
-        item.student_bonus,
-        item.bonus_time,
-        formatDate(item.start_date),
-        formatDate(item.end_date),
-        item.he_dao_tao,
-        item.qc,
-      ]);
-
-      // **📌 Tạo worksheet**
-      const ws = XLSX.utils.aoa_to_sheet([
-        [`BẢNG THỐNG KÊ KHỐI LƯỢNG GIẢNG DẠY - ${m}`], // Tiêu đề sheet
-        [], // Dòng trống
-        headers, // Dòng tiêu đề cột
-        ...excelData, // Dữ liệu
-      ]);
-
-      // **📌 Căn giữa và làm đậm dòng tiêu đề**
-      ws["!merges"] = [
-        { s: { r: 0, c: 0 }, e: { r: 0, c: headers.length - 1 } },
-      ];
-      ws["A1"].s = {
-        font: { bold: true, sz: 14 },
-        alignment: { horizontal: "center", vertical: "center" },
-      };
-
-      // **📌 Thêm sheet vào workbook**
-      XLSX.utils.book_append_sheet(wb, ws, m);
-    }
-
-    // **📌 Lưu file Excel**
-    const fileName = `TKB_${dot}_${ki_hoc}_${nam_hoc}.xlsx`;
-    const filePath = path.join(__dirname, "../../uploads", fileName);
-    XLSX.writeFile(wb, filePath);
-
-    // **📌 Gửi file về client**
-    res.download(filePath, fileName, (err) => {
-      if (err) {
-        console.error("Lỗi tải file:", err);
-        res.status(500).json({ error: "Lỗi khi tải file" });
-      }
-      fs.unlinkSync(filePath); // Xóa file sau khi tải
+    const sections = await fetchTkbExportSections(connection, {
+      major,
+      dot,
+      ki_hoc,
+      nam_hoc,
     });
+
+    const workbook = new ExcelJS.Workbook();
+    const usedSheetNames = new Set();
+
+    if (sections.length === 0) {
+      addTkbWorksheet(workbook, {
+        sheetName: "TKB",
+        title: "BẢNG THỐNG KÊ KHỐI LƯỢNG GIẢNG DẠY",
+        sections: [],
+        showSectionHeader: false,
+      });
+    } else {
+      for (const section of sections) {
+        addTkbWorksheet(workbook, {
+          sheetName: sanitizeWorksheetName(section.major, usedSheetNames),
+          title: `BẢNG THỐNG KÊ KHỐI LƯỢNG GIẢNG DẠY - ${section.major}`,
+          sections: [section],
+          showSectionHeader: false,
+        });
+      }
+    }
+
+    const fileName = `TKB_${dot}_${ki_hoc}_${nam_hoc}.xlsx`;
+    await sendWorkbookResponse(res, workbook, fileName);
   } catch (error) {
     console.error("Lỗi xuất file Excel:", error);
     res.status(500).json({ error: "Lỗi server khi xuất file Excel" });
   } finally {
-    if (connection) connection.release(); // Trả kết nối về pool
+    if (connection) connection.release();
   }
 };
 
@@ -786,118 +955,29 @@ const exportSingleWorksheets = async (req, res) => {
   let connection;
 
   try {
-    // Kết nối database từ pool
     connection = await createPoolConnection();
-
-    // Nếu `major = "ALL"`, lấy danh sách tất cả các ngành
-    let majors = [major];
-    if (major === "ALL") {
-      const [majorRows] = await connection.query(
-        "SELECT DISTINCT major FROM course_schedule_details WHERE dot = ? and ki_hoc = ? and nam_hoc = ?",
-        [dot, ki_hoc, nam_hoc]
-      );
-      majors = majorRows.map((row) => row.major);
-    }
-
-    // **📌 Tiêu đề cột**
-    const headers = [
-      "STT",
-      "Số TC",
-      "Lớp học phần",
-      "Giáo viên",
-      //"Số tiết CTĐT",
-      "Lên lớp",
-      "Số SV",
-      "Hệ số lớp đông",
-      "Hệ số lên lớp ngoài giờ HC/ Thạc sĩ/ Tiến sĩ",
-      "Ngày BĐ",
-      "Ngày KT",
-      "Hệ đào tạo",
-      "QC",
-    ];
-
-    // **📌 Tạo workbook và worksheet**
-    const wb = XLSX.utils.book_new();
-    let wsData = [["BẢNG THỐNG KÊ KHỐI LƯỢNG GIẢNG DẠY"], [], headers]; // Tiêu đề chính + dòng trống + tiêu đề cột
-
-    let stt = 1; // Biến đếm STT tổng
-
-    for (const m of majors) {
-      // Truy vấn lấy dữ liệu theo từng major
-      let query =
-        `SELECT 
-        id,
-        credit_hours,
-        student_quantity,
-        course_name,
-        lecturer,
-        ll_total,
-        bonus_time,
-        student_bonus,
-        start_date,
-        end_date,
-        he_dao_tao,
-        qc
-        FROM course_schedule_details WHERE dot = ? and ki_hoc = ? and nam_hoc = ? AND major = ?`;
-      let params = [dot, ki_hoc, nam_hoc, m];
-
-      const [rows] = await connection.query(query, params);
-
-      if (rows.length === 0) continue; // Bỏ qua nếu không có dữ liệu
-
-      // **📌 Thêm dòng tiêu đề ngành**
-      wsData.push([`Học phần thuộc khoa ${m}`]);
-
-      // **📌 Thêm dữ liệu ngành**
-      const excelData = rows.map((item) => [
-        stt++, // STT liên tục
-        item.credit_hours,
-        item.course_name,
-        item.lecturer,
-        item.ll_total,
-        item.student_quantity,
-        item.student_bonus,
-        item.bonus_time,
-        formatDate(item.start_date),
-        formatDate(item.end_date),
-        item.he_dao_tao,
-        item.qc,
-      ]);
-
-      wsData = [...wsData, ...excelData]; // Thêm dữ liệu và 1 dòng trống
-    }
-
-    // **📌 Tạo worksheet**
-    const ws = XLSX.utils.aoa_to_sheet(wsData);
-
-    // **📌 Căn giữa và làm đậm dòng tiêu đề**
-    ws["!merges"] = [
-      { s: { r: 0, c: 0 }, e: { r: 0, c: headers.length - 1 } }, // Merge tiêu đề chính
-    ];
-    ws["A1"].s = {
-      font: { bold: true, sz: 14 },
-      alignment: { horizontal: "center", vertical: "center" },
-    };
-
-    // **📌 Lưu file Excel**
-    const fileName = `TKB_${dot}_${ki_hoc}_${nam_hoc}.xlsx`;
-    const filePath = path.join(__dirname, "../../uploads", fileName);
-    XLSX.utils.book_append_sheet(wb, ws, "TKB");
-    XLSX.writeFile(wb, filePath);
-
-    // **📌 Gửi file về client**
-    res.download(filePath, fileName, (err) => {
-      if (err) {
-        console.error("Lỗi tải file:", err);
-        res.status(500).json({ error: "Lỗi khi tải file" });
-      }
-      fs.unlinkSync(filePath); // Xóa file sau khi tải
+    const sections = await fetchTkbExportSections(connection, {
+      major,
+      dot,
+      ki_hoc,
+      nam_hoc,
     });
+
+    const workbook = new ExcelJS.Workbook();
+    addTkbWorksheet(workbook, {
+      sheetName: "TKB",
+      title: "BẢNG THỐNG KÊ KHỐI LƯỢNG GIẢNG DẠY",
+      sections,
+      showSectionHeader: true,
+    });
+
+    const fileName = `TKB_${dot}_${ki_hoc}_${nam_hoc}.xlsx`;
+    await sendWorkbookResponse(res, workbook, fileName);
   } catch (error) {
     console.error("Lỗi xuất file Excel:", error);
     res.status(500).json({ error: "Lỗi server khi xuất file Excel" });
   } finally {
-    if (connection) connection.release(); // Trả kết nối về pool
+    if (connection) connection.release();
   }
 };
 
