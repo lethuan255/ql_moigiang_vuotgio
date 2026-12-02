@@ -4,6 +4,10 @@ const createPoolConnection = require("../config/databasePool");
 const pool = require("../config/Pool");
 const tkbServices = require("../services/tkbServices");
 const QcTkbFactory = require("../services/qcTkb/QcTkbFactory");
+const {
+  getHeDaoTaoNameMap,
+  resolveHeDaoTaoName,
+} = require("../helpers/heDaoTaoHelper");
 const fs = require("fs");
 const {
   Document,
@@ -1724,6 +1728,10 @@ const exportToExcel = async (req, res) => {
   // ========================
   // XỬ LÝ DỮ LIỆU: NHÓM THEO KHOA
   // ========================
+  const heDaoTaoMap =
+    Array.isArray(renderData) && renderData.length > 0
+      ? await getHeDaoTaoNameMap(pool)
+      : new Map();
   let sttCounter = 1;
   const groupedData = renderData.reduce((acc, item) => {
     const department = item.Khoa || "Khac";
@@ -1734,6 +1742,8 @@ const exportToExcel = async (req, res) => {
       } else if (key === "NgayBatDau" || key === "NgayKetThuc") {
         // Format ngày tháng
         return item[key] ? formatDate(item[key]) : "";
+      } else if (key === "he_dao_tao") {
+        return resolveHeDaoTaoName(item[key], heDaoTaoMap);
       } else if (key === "SoSinhVien" || key === "LL") {
         // Xử lý NULL: nếu NULL hoặc undefined thì set thành 0
         const value = item[key];
@@ -2220,6 +2230,10 @@ const exportToExcelQC = async (req, res) => {
   // ========================
   // XỬ LÝ DỮ LIỆU: NHÓM THEO KHOA
   // ========================
+  const heDaoTaoMap =
+    Array.isArray(renderData) && renderData.length > 0
+      ? await getHeDaoTaoNameMap(pool)
+      : new Map();
   let sttCounter = 1;
   const groupedData = renderData.reduce((acc, item) => {
     const department = item.Khoa || "Khac";
@@ -2233,6 +2247,8 @@ const exportToExcelQC = async (req, res) => {
       } else if (key === "MoiGiang") {
         // Chuyển đổi 0/1 thành Có/Không
         return item[key] === 1 ? "Có" : "Không";
+      } else if (key === "he_dao_tao") {
+        return resolveHeDaoTaoName(item[key], heDaoTaoMap);
       } else if (key === "SoSinhVien" || key === "LL") {
         // Xử lý NULL: nếu NULL hoặc undefined thì set thành 0
         const value = item[key];
@@ -2425,7 +2441,7 @@ const exportToExcelQC = async (req, res) => {
     LopHocPhan: 20,            // Lớp học phần - rộng
     SoTinChi: 8,               // Số TC - nhỏ
     TenLop: 12,                // Mã lớp - trung bình
-    he_dao_tao: 12,            // Hệ đào tạo - trung bình
+    he_dao_tao: 22,            // Hệ đào tạo - rộng
     GiaoVien: 25,              // Giảng viên theo TKB - rất rộng
     GiaoVienGiangDay: 25,      // Giảng viên giảng dạy - rất rộng
     MoiGiang: 10,              // Mời giảng? - trung bình

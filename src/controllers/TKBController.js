@@ -4,6 +4,10 @@ const ExcelJS = require("exceljs");
 
 const tkbServices = require("../services/tkbServices");
 const QcTkbFactory = require("../services/qcTkb/QcTkbFactory");
+const {
+  getHeDaoTaoNameMap,
+  resolveHeDaoTaoName,
+} = require("../helpers/heDaoTaoHelper");
 
 const getImportTKBSite = async (req, res) => {
   res.render("tkb.themTKB.ejs");
@@ -730,33 +734,6 @@ function mapRowToTkbExportValues(item, stt) {
     item.he_dao_tao,
     item.qc,
   ];
-}
-
-async function getHeDaoTaoNameMap(connection) {
-  const [rows] = await connection.query("SELECT id, he_dao_tao FROM he_dao_tao");
-  const map = new Map();
-  for (const row of rows) {
-    if (row.id !== null && row.id !== undefined) {
-      map.set(String(row.id).trim(), row.he_dao_tao);
-    }
-  }
-  return map;
-}
-
-function resolveHeDaoTaoName(rawValue, heDaoTaoMap) {
-  if (rawValue === null || rawValue === undefined) return "";
-  const key = String(rawValue).trim();
-  if (!key) return "";
-  if (heDaoTaoMap.has(key)) {
-    return heDaoTaoMap.get(key) ?? "";
-  }
-  if (/^\d+$/.test(key)) {
-    const normalizedId = String(Number(key));
-    if (heDaoTaoMap.has(normalizedId)) {
-      return heDaoTaoMap.get(normalizedId) ?? "";
-    }
-  }
-  return String(rawValue);
 }
 
 async function fetchTkbExportSections(connection, { major, dot, ki_hoc, nam_hoc }) {
