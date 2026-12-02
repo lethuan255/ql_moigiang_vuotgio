@@ -364,25 +364,27 @@
                 <i class="bi bi-search me-1"></i>Hiển thị
               </button>
 
-              <button
-                class="btn btn-outline-success text-nowrap"
-                id="export-file-btn"
-                style="display: none;"
-              >
-                <i class="bi bi-file-earmark-excel me-1"></i>Xuất file
-              </button>
-              <!-- Menu dropdown ẩn và hiện ra khi click vào nút -->
-              <div
-                id="file-format-menu"
-                class="dropdown-menu"
-                aria-labelledby="export-file-btn"
-                style="display: none; position: absolute;"
-              >
-                <!-- <button class="dropdown-item" onclick="exportToPDF()">PDF</button> -->
-                <button class="dropdown-item" onclick="exportToExcelQC()">
-                  <i class="bi bi-file-earmark-spreadsheet me-2"></i>Excel
+              <div class="dropdown position-relative d-inline-block">
+                <button
+                  class="btn btn-outline-success text-nowrap"
+                  id="export-file-btn"
+                  style="display: none;"
+                >
+                  <i class="bi bi-file-earmark-excel me-1"></i>Xuất file
                 </button>
-                <!-- <button class="dropdown-item" onclick="exportToWord()">Word</button> -->
+                <!-- Menu dropdown ẩn và hiện ra khi click vào nút -->
+                <div
+                  id="file-format-menu"
+                  class="dropdown-menu"
+                  aria-labelledby="export-file-btn"
+                  style="display: none;"
+                >
+                  <!-- <button class="dropdown-item" onclick="exportToPDF()">PDF</button> -->
+                  <button class="dropdown-item" onclick="exportToExcelQC()">
+                    <i class="bi bi-file-earmark-spreadsheet me-2"></i>Excel
+                  </button>
+                  <!-- <button class="dropdown-item" onclick="exportToWord()">Word</button> -->
+                </div>
               </div>
             </div>
           </div>
@@ -467,20 +469,25 @@
       document
         .getElementById("export-file-btn")
         .addEventListener("click", function (event) {
+          event.stopPropagation();
+
           // Toggle menu hiển thị
           const menu = document.getElementById("file-format-menu");
-          menu.style.display = menu.style.display === "none" ? "block" : "none";
-
-          // Đảm bảo menu không bị ẩn khi click ra ngoài
-          window.addEventListener("click", function (event) {
-            if (
-              !event.target.closest("#file-format-menu") &&
-              !event.target.closest("#export-file-btn")
-            ) {
-              menu.style.display = "none";
-            }
-          });
+          const isHidden = window.getComputedStyle(menu).display === "none";
+          menu.style.display = isHidden ? "block" : "none";
         });
+
+      // Đảm bảo menu ẩn khi click ra ngoài
+      window.addEventListener("click", function (event) {
+        const menu = document.getElementById("file-format-menu");
+        if (
+          menu &&
+          !event.target.closest("#file-format-menu") &&
+          !event.target.closest("#export-file-btn")
+        ) {
+          menu.style.display = "none";
+        }
+      });
 
       const titleMap = {
         SoTinChi: "Số TC",
