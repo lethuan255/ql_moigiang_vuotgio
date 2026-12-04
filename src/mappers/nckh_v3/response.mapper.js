@@ -33,6 +33,7 @@ const mapDetailResponse = (mainRow, participantRows) => ({
   kinhPhiNamBa: mainRow.kinh_phi_nam_ba,
   nguonKinhPhi: mainRow.nguon_kinh_phi,
   ngayQuyetDinh: mainRow.ngay_quyet_dinh,
+  thuocDeTai: mainRow.thuoc_de_tai || null,
   fileMinhChung: mainRow.file_minh_chung || null,
   createdAt: mainRow.created_at,
   participants: participantRows.map((row) => ({

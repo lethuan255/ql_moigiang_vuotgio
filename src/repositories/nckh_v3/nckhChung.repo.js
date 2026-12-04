@@ -2,26 +2,39 @@ const createPoolConnection = require("../../config/databasePool");
 
 const TABLE = "nckh_chung";
 
-// Tự động kiểm tra và thêm cột file_minh_chung nếu database chưa có
+// Tự động kiểm tra và thêm các cột mở rộng nếu database chưa có
+const REQUIRED_OPTIONAL_COLUMNS = [
+  {
+    name: "file_minh_chung",
+    definition: "VARCHAR(500) NULL COMMENT 'Đường dẫn file minh chứng'",
+  },
+  {
+    name: "thuoc_de_tai",
+    definition: "VARCHAR(255) NULL COMMENT 'Bài báo thuộc đề tài có mã đề tài'",
+  },
+];
+
 (async () => {
   let connection;
   try {
     connection = await createPoolConnection();
+    const colNames = REQUIRED_OPTIONAL_COLUMNS.map((c) => `'${c.name}'`).join(", ");
     const [cols] = await connection.query(`
       SELECT COLUMN_NAME 
       FROM INFORMATION_SCHEMA.COLUMNS 
       WHERE TABLE_SCHEMA = DATABASE() 
         AND TABLE_NAME = '${TABLE}' 
-        AND COLUMN_NAME = 'file_minh_chung'
+        AND COLUMN_NAME IN (${colNames})
     `);
-    if (cols.length === 0) {
-      await connection.query(`
-        ALTER TABLE ${TABLE} ADD COLUMN file_minh_chung VARCHAR(500) NULL COMMENT 'Đường dẫn file minh chứng'
-      `);
-      console.log(`[NCKH V3] Đã tự động tạo cột file_minh_chung trong bảng ${TABLE}`);
+    const existing = new Set(cols.map((row) => row.COLUMN_NAME));
+    for (const col of REQUIRED_OPTIONAL_COLUMNS) {
+      if (!existing.has(col.name)) {
+        await connection.query(`ALTER TABLE ${TABLE} ADD COLUMN ${col.name} ${col.definition}`);
+        console.log(`[NCKH V3] Đã tự động tạo cột ${col.name} trong bảng ${TABLE}`);
+      }
     }
   } catch (err) {
-    console.warn("[NCKH V3] Kiểm tra/tạo cột file_minh_chung:", err.message);
+    console.warn("[NCKH V3] Kiểm tra/tạo cột mở rộng:", err.message);
   } finally {
     if (connection) connection.release();
   }
@@ -94,6 +107,7 @@ const updateById = async (connection, id, data) => {
         kinh_phi_nam_ba = ?,
         nguon_kinh_phi = ?,
         ngay_quyet_dinh = ?,
+        thuoc_de_tai = ?,
         file_minh_chung = COALESCE(?, file_minh_chung)
     WHERE id = ?
   `;
@@ -128,6 +142,7 @@ const updateById = async (connection, id, data) => {
     data.kinhPhiNamBa || null,
     data.nguonKinhPhi || null,
     data.ngayQuyetDinh || null,
+    data.thuocDeTai || null,
     data.fileMinhChung || null,
     id,
   ];

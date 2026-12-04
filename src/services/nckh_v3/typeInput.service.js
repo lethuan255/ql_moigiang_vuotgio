@@ -99,6 +99,7 @@ const createTypeInputService = ({ loaiNckh, mode, logLabel }) => {
         kinhPhiNamBa: valueOrCurrent("kinhPhiNamBa", current.kinh_phi_nam_ba),
         nguonKinhPhi: valueOrCurrent("nguonKinhPhi", current.nguon_kinh_phi),
         ngayQuyetDinh: valueOrCurrent("ngayQuyetDinh", current.ngay_quyet_dinh),
+        thuocDeTai: valueOrCurrent("thuocDeTai", current.thuoc_de_tai),
         soNamThucHien: valueOrCurrent("soNamThucHien", currentDuration),
       };
 
@@ -149,6 +150,7 @@ const createTypeInputService = ({ loaiNckh, mode, logLabel }) => {
         kinhPhiNamBa: record.chung.kinhPhiNamBa,
         nguonKinhPhi: record.chung.nguonKinhPhi,
         ngayQuyetDinh: record.chung.ngayQuyetDinh,
+        thuocDeTai: record.chung.thuocDeTai,
         fileMinhChung: record.chung.fileMinhChung || payload.fileMinhChung || null,
       };
 

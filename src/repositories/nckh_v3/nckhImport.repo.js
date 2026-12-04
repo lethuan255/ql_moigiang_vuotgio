@@ -38,8 +38,9 @@ const insertChungExtended = async (connection, data) => {
       kinh_phi_nam_ba,
       nguon_kinh_phi,
       ngay_quyet_dinh,
+      thuoc_de_tai,
       file_minh_chung
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `;
 
   const params = [
@@ -74,6 +75,7 @@ const insertChungExtended = async (connection, data) => {
     data.kinhPhiNamBa || null,
     data.nguonKinhPhi || null,
     data.ngayQuyetDinh || null,
+    data.thuocDeTai || null,
     data.fileMinhChung || null,
   ];
 

@@ -761,7 +761,8 @@
          ${editField("Link minh chứng", "editLinkMinhChung", data.linkMinhChung)}
          ${editField("Volumn", "editVolumn", data.volumn)}
          ${editField("Number", "editNumber", data.number)}
-         ${editField("Page", "editPage", data.page)}`
+         ${editField("Page", "editPage", data.page)}
+         ${editField("Bài báo thuộc đề tài có mã đề tài", "editThuocDeTai", data.thuocDeTai, "text", 'maxlength="255" placeholder="Nhập mã đề tài (nếu có)"')}`
       : "";
     const awardFields = config.award
       ? `${editField("Số quyết định", "editSoQuyetDinh", data.soQuyetDinh)}
@@ -882,6 +883,7 @@
       payload.volumn = document.getElementById("editVolumn")?.value?.trim() || null;
       payload.number = document.getElementById("editNumber")?.value?.trim() || null;
       payload.page = document.getElementById("editPage")?.value?.trim() || null;
+      payload.thuocDeTai = document.getElementById("editThuocDeTai")?.value?.trim() || null;
     }
     if (config.award) {
       payload.soQuyetDinh = document.getElementById("editSoQuyetDinh")?.value?.trim() || null;
@@ -1067,6 +1069,7 @@
           <div class="nckh-detail-item"><span class="nckh-detail-label">Volumn</span><div class="nckh-detail-value">${escapeHtml(data.volumn || "—")}</div></div>
           <div class="nckh-detail-item"><span class="nckh-detail-label">Number</span><div class="nckh-detail-value">${escapeHtml(data.number || "—")}</div></div>
           <div class="nckh-detail-item"><span class="nckh-detail-label">Page</span><div class="nckh-detail-value">${escapeHtml(data.page || "—")}</div></div>
+          <div class="nckh-detail-item"><span class="nckh-detail-label">Bài báo thuộc đề tài có mã đề tài</span><div class="nckh-detail-value">${escapeHtml(data.thuocDeTai || "—")}</div></div>
         `
       : "";
     const editButton = state.permission.canEdit && Number(data.vienNcDuyet) !== 1

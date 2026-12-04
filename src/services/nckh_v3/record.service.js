@@ -284,6 +284,7 @@ const detail = async (id) => {
       kinhPhiNamBa: main.kinh_phi_nam_ba || null,
       nguonKinhPhi: main.nguon_kinh_phi || null,
       ngayQuyetDinh: main.ngay_quyet_dinh || null,
+      thuocDeTai: main.thuoc_de_tai || null,
       fileMinhChung: main.file_minh_chung || null,
       participants: participants.map((item) => ({
         id: item.id,

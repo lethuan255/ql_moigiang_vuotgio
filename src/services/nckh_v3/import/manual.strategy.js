@@ -117,6 +117,7 @@ class ManualInputStrategy extends NCKHImportStrategy {
         kinhPhiNamBa: payload.kinhPhiNamBa || null,
         nguonKinhPhi: payload.nguonKinhPhi || null,
         ngayQuyetDinh: payload.ngayQuyetDinh || null,
+        thuocDeTai: String(payload.thuocDeTai || "").trim() || null,
         fileMinhChung: payload.fileMinhChung || null,
       },
       participants: calculatedParticipants,

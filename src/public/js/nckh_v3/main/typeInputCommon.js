@@ -625,6 +625,7 @@ window.NCKH_V3_TypeInputCommon = window.NCKH_V3_TypeInputCommon || {};
         if (document.getElementById("volumn")) document.getElementById("volumn").value = "";
         if (document.getElementById("number")) document.getElementById("number").value = "";
         if (document.getElementById("page")) document.getElementById("page").value = "";
+        if (document.getElementById("thuocDeTai")) document.getElementById("thuocDeTai").value = "";
 
         // Reset file upload if present
         const fileMinhChungEl = document.getElementById("fileMinhChung");
@@ -677,6 +678,7 @@ window.NCKH_V3_TypeInputCommon = window.NCKH_V3_TypeInputCommon || {};
         volumn: document.getElementById("volumn") ? String(document.getElementById("volumn").value).trim() || null : null,
         number: document.getElementById("number") ? String(document.getElementById("number").value).trim() || null : null,
         page: document.getElementById("page") ? String(document.getElementById("page").value).trim() || null : null,
+        thuocDeTai: document.getElementById("thuocDeTai") ? String(document.getElementById("thuocDeTai").value).trim() || null : null,
       };
 
       if (config.mode === "fixed") {

@@ -5,6 +5,7 @@ const assertRequired = (value, message) => {
 };
 
 const MAX_MA_SO_LENGTH = 20;
+const MAX_THUOC_DE_TAI_LENGTH = 255;
 
 const validateMainPayload = (data) => {
   assertRequired(data.tenCongTrinh, "Thiếu tên công trình");
@@ -14,6 +15,10 @@ const validateMainPayload = (data) => {
 
   if (data.maSo !== undefined && data.maSo !== null && String(data.maSo).length > MAX_MA_SO_LENGTH) {
     throw new Error(`Mã số không được vượt quá ${MAX_MA_SO_LENGTH} ký tự`);
+  }
+
+  if (data.thuocDeTai !== undefined && data.thuocDeTai !== null && String(data.thuocDeTai).trim().length > MAX_THUOC_DE_TAI_LENGTH) {
+    throw new Error(`Mã đề tài bài báo thuộc về không được vượt quá ${MAX_THUOC_DE_TAI_LENGTH} ký tự`);
   }
 
   const tongSoTiet = Number(data.tongSoTiet);

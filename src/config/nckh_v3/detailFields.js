@@ -64,6 +64,7 @@ const SPECIFIC_COLUMNS_BY_LOAI = {
     { key: "xepLoai", label: "Xếp loại", format: "text", align: "center", width: 16 },
     { key: "soQuyetDinh", label: "Số quyết định", format: "text", align: "center", width: 18 },
     { key: "coQuanChuTri", label: "Cơ quan chủ trì", format: "text", align: "left", width: 24, minWidth: 160 },
+    { key: "thuocDeTai", label: "Bài báo thuộc đề tài có mã đề tài", format: "text", align: "left", width: 28, minWidth: 220 },
     { key: "soNamThucHien", label: "Số năm thực hiện", format: "number", align: "center", width: 16 },
     { key: "tacGiaChinh", label: "Tác giả đứng tên đầu (First Author)", format: "text", align: "left", width: 28, minWidth: 200 },
     { key: "tacGiaLienHe", label: "Tác giả liên hệ (Corresponding Author)", format: "text", align: "left", width: 28, minWidth: 200 },
