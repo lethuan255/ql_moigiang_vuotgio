@@ -22,6 +22,7 @@ const exportController = require("../controllers/nckh_v3/export.controller");
 const lecturerReportController = require("../controllers/nckh_v3/lecturerReport.controller");
 const { STATS_SCOPE } = require("../config/nckh_v3/statsScope");
 const importController = require("../controllers/nckh_v3/import.controller");
+const permissionService = require("../services/nckh_v3/permission.service");
 
 // Multer memory storage for Excel upload
 const uploadMemory = multer({ storage: multer.memoryStorage() });
@@ -60,21 +61,16 @@ const uploadNckhFile = multer({
 
 // Auth middleware: only trợ lý / lãnh đạo from Viện NCKH&HTPT
 const importAuthMiddleware = (req, res, next) => {
-  const role = req.session?.role || "";
-  const maPhongBan = req.session?.MaPhongBan || "";
-
-  const troLyPhong = process.env.ROLE_PHONGBAN_TROLY || "tro_ly_phong";
-  const lanhDaoPhong = process.env.ROLE_PHONGBAN_LANHDAO || "lanh_dao_phong";
-  const vienNcCode = process.env.VIEN_NCKH_HTPT || "NCKHHTQT";
-
-  const hasRole = role === troLyPhong || role === lanhDaoPhong;
-  const hasDept = maPhongBan === vienNcCode;
-
-  if (!hasRole || !hasDept) {
-    if (req.headers["content-type"]?.includes("json") || req.xhr) {
+  if (!permissionService.canImport(req.session)) {
+    if (
+      req.method !== "GET" ||
+      req.headers["content-type"]?.includes("json") ||
+      req.xhr ||
+      req.headers.accept?.includes("application/json")
+    ) {
       return res.status(403).json({ success: false, message: "Bạn không có quyền truy cập tính năng import." });
     }
-    return res.redirect("/v3/nckh");
+    return res.redirect("/v3/nckh/xem-chung");
   }
 
   next();
@@ -107,6 +103,9 @@ router.delete("/bai-bao-khoa-hoc/:id", baiBaoKhoaHocController.remove);
 
 // Upload file minh chứng NCKH
 router.post("/upload-file", (req, res) => {
+	if (!permissionService.canInput(req.session) && !permissionService.canEdit(req.session)) {
+		return res.status(403).json({ success: false, message: "Bạn không có quyền tải file minh chứng NCKH" });
+	}
 	uploadNckhFile.single("fileMinhChung")(req, res, (err) => {
 		if (err instanceof multer.MulterError) {
 			if (err.code === "LIMIT_FILE_SIZE") {

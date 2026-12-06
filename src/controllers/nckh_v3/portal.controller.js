@@ -3,6 +3,7 @@ const {
   resolveSelectedType,
   getTypeByValue,
 } = require("../../config/nckh_v3/types");
+const permissionService = require("../../services/nckh_v3/permission.service");
 
 const buildPageViewModel = (req, pageMode) => {
   const requestedType = String(req.query.type || "").trim();
@@ -40,10 +41,18 @@ const renderWithMode = (req, res, pageMode) => {
 };
 
 const renderPage = (req, res) => {
-  res.redirect("/v3/nckh/them-moi-nckh?type=de-tai-du-an");
+  if (!permissionService.canInput(req.session)) {
+    return res.redirect("/v3/nckh/xem-chung");
+  }
+  return res.redirect("/v3/nckh/them-moi-nckh?type=de-tai-du-an");
 };
 
-const renderInputPage = (req, res) => renderWithMode(req, res, "input");
+const renderInputPage = (req, res) => {
+  if (!permissionService.canInput(req.session)) {
+    return res.redirect("/v3/nckh/xem-chung");
+  }
+  return renderWithMode(req, res, "input");
+};
 const renderUnifiedListPage = (_req, res) => {
   res.render("nckh_v3/list.ejs");
 };

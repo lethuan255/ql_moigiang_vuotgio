@@ -168,6 +168,10 @@
     const fallback = {
       canApprove: false,
       canApproveKhoa: false,
+      canEdit: false,
+      canDelete: false,
+      canInput: false,
+      canImport: false,
     };
 
     if (!window.NCKH_V3 || !window.NCKH_V3.permissions) {
@@ -1165,6 +1169,10 @@
   }
 
   async function enterEditMode(data) {
+    if (!state.permission.canEdit) {
+      await Swal.fire("Không có quyền", "Bạn không có quyền sửa công trình NCKH", "warning");
+      return;
+    }
     const config = getEditConfig(data.loaiNckh);
     if (!config) {
       await Swal.fire("Thông báo", "Loại NCKH này chưa hỗ trợ chỉnh sửa", "info");
@@ -1288,6 +1296,7 @@
   }
 
   function onKhoaDuyetChange(event) {
+    if (!state.permission.canApproveKhoa) return;
     const checkbox = event.target.closest("input.nckh-v3-approval-khoa");
     if (!checkbox) return;
 
@@ -1303,6 +1312,7 @@
   }
 
   function onVienDuyetChange(event) {
+    if (!state.permission.canApprove) return;
     const checkbox = event.target.closest("input.nckh-v3-approval-vien");
     if (!checkbox) return;
 
@@ -1323,6 +1333,7 @@
   }
 
   function onSelectAllKhoaDuyet(event) {
+    if (!state.permission.canApproveKhoa) return;
     const checkbox = event.target;
     if (!checkbox) return;
 
@@ -1346,6 +1357,7 @@
   }
 
   function onSelectAllVienDuyet(event) {
+    if (!state.permission.canApprove) return;
     const checkbox = event.target;
     if (!checkbox) return;
 
@@ -1374,6 +1386,10 @@
   }
 
   async function onSubmitApprovals() {
+    if (!state.permission.canApprove && !state.permission.canApproveKhoa) {
+      await Swal.fire("Không có quyền", "Bạn không có quyền duyệt công trình NCKH", "warning");
+      return;
+    }
     if (state.pendingApprovals.size === 0) {
       await Swal.fire("Thông báo", "Không có thay đổi nào để duyệt", "info");
       return;
@@ -1433,6 +1449,24 @@
     cacheElements();
     state.permission = getPermissionState();
 
+    document.querySelectorAll('a[href="/v3/nckh/import"]').forEach((link) => {
+      link.style.display = state.permission.canImport ? "" : "none";
+    });
+
+    if (el.selectAllKhoaDuyet) {
+      el.selectAllKhoaDuyet.disabled = !state.permission.canApproveKhoa;
+      if (state.permission.canApproveKhoa) {
+        el.selectAllKhoaDuyet.addEventListener("change", onSelectAllKhoaDuyet);
+      }
+    }
+
+    if (el.selectAllVienDuyet) {
+      el.selectAllVienDuyet.disabled = !state.permission.canApprove;
+      if (state.permission.canApprove) {
+        el.selectAllVienDuyet.addEventListener("change", onSelectAllVienDuyet);
+      }
+    }
+
     const [yearResult, filterResult] = await Promise.all([
       api.getNamHoc().catch((err) => {
         console.warn("[NCKH V3] getNamHoc failed:", err);
@@ -1481,15 +1515,6 @@
     if (el.submitApprovalsBtn) {
       el.submitApprovalsBtn.addEventListener("click", onSubmitApprovals);
     }
-
-    if (el.selectAllKhoaDuyet) {
-      el.selectAllKhoaDuyet.addEventListener("change", onSelectAllKhoaDuyet);
-    }
-
-    if (el.selectAllVienDuyet) {
-      el.selectAllVienDuyet.addEventListener("change", onSelectAllVienDuyet);
-    }
-
 
     if (el.workNameSearchInput) {
       el.workNameSearchInput.addEventListener("input", applyClientFilter);
@@ -1556,6 +1581,10 @@
 
   async function deleteRecord(id) {
     if (!id) return;
+    if (!state.permission.canDelete) {
+      await Swal.fire("Không có quyền", "Bạn không có quyền xóa công trình NCKH", "warning");
+      return;
+    }
 
     if (state.pendingApprovals.has(Number(id))) {
       const pending = state.pendingApprovals.get(Number(id));

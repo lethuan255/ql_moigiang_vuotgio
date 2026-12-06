@@ -98,19 +98,9 @@
   <script src="/js/nckh_v3/main/permissions.js"></script>
   <script>
     document.addEventListener('DOMContentLoaded', function () {
-      const role = localStorage.getItem('userRole') || '';
-      const maPhongBan = localStorage.getItem('MaPhongBan') || '';
-      const isKhoa = localStorage.getItem('isKhoa') === '1';
-      const roles = window.APP_ROLES || {};
-      const departments = window.APP_DEPARTMENTS || {};
-      const allowed =
-        (isKhoa && (role === (roles.gv_cnbm || 'GV_CNBM')
-          || role === (roles.lanhDao_khoa || 'Lãnh đạo khoa')))
-        || (maPhongBan === (departments.ncHtpt || 'NCKHHTQT')
-          && (role === (roles.troLy_phong || 'Trợ lý')
-            || role === (roles.lanhDao_phong || 'Lãnh đạo phòng')));
+      const permissionState = window.NCKH_V3?.permissions?.getPermissionState?.() || {};
       const link = document.getElementById('nckhImportLink');
-      if (link && !allowed) link.style.display = 'none';
+      if (link && !permissionState.canImport) link.style.display = 'none';
     });
   </script>
   <script src="/js/nckh_v3/main/typeSwitcher.js"></script>

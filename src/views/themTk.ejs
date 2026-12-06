@@ -212,8 +212,9 @@
             const quyenSelect = document.getElementById("Quyen");
             quyenSelect.innerHTML = ""; // Xóa các option cũ
 
-            // Biến để xác định phòng Khảo Thí - xử lý cả trường hợp HTML encode
-            const phongKhaoThi = ((data.MaPhongBan === APP_DEPARTMENTS.khaoThi || data.MaPhongBan === "KT&amp;ĐBCL") && data.isKhoa === 0);
+            // Biến để xác định phòng Khảo Thí và Viện Nghiên Cứu - xử lý cả trường hợp HTML encode
+            const phongKhaoThi = ((data.MaPhongBan === APP_DEPARTMENTS.khaoThi || data.MaPhongBan === "KT&amp;ĐBCL" || data.MaPhongBan === "KT&ĐBCL") && data.isKhoa === 0);
+            const vienNghienCuu = ((data.MaPhongBan === APP_DEPARTMENTS.ncHtpt || data.MaPhongBan === "NC&amp;HTPT" || data.MaPhongBan === "NC&HTPT") && data.isKhoa === 0);
 
             // Kiểm tra isKhoa và cập nhật quyền dựa theo giá trị
             if (data.isKhoa === 1) {
@@ -221,8 +222,8 @@
                 <option value="${APP_ROLES.gv}">Giảng Viên</option>
                 <option value="${APP_ROLES.gv_cnbm}">Giáo vụ - Chủ nhiệm bộ môn</option>
                 <option value="${APP_ROLES.lanhDao_khoa}">Lãnh đạo khoa</option>`;
-            } else if (phongKhaoThi) {
-              // Trường hợp riêng cho phòng Khảo Thí (KT&ĐBCL)
+            } else if (phongKhaoThi || vienNghienCuu) {
+              // Phòng Khảo Thí (KT&ĐBCL) và Viện Nghiên Cứu (NC&HTPT) có đủ 3 quyền
               quyenSelect.innerHTML = `
                 <option value="${APP_ROLES.lanhDao_phong}">Lãnh đạo phòng</option>
                 <option value="${APP_ROLES.troLy_phong}">Trợ lý</option>

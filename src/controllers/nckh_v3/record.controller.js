@@ -1,21 +1,7 @@
 const recordService = require("../../services/nckh_v3/record.service");
+const permissionService = require("../../services/nckh_v3/permission.service");
 
-const canEditNckh = (req) => {
-  const role = req.session?.role || req.session?.Quyen || "";
-  const maPhongBan = req.session?.MaPhongBan || "";
-  const daoTaoCode = process.env.DAO_TAO || "DT";
-  const ncHtptCode = process.env.VIEN_NCKH_HTPT || "NCKHHTQT";
-  const canApprove =
-    (role === (process.env.ROLE_PHONGBAN_TROLY || "tro_ly_phong") ||
-      role === (process.env.ROLE_PHONGBAN_LANHDAO || "lanh_dao_phong")) &&
-    (maPhongBan === daoTaoCode || maPhongBan === ncHtptCode);
-  const canApproveKhoa =
-    role === (process.env.ROLE_KHOA_LANHDAO || "lanh_dao_khoa") &&
-    maPhongBan !== daoTaoCode &&
-    maPhongBan !== ncHtptCode;
-
-  return canApprove || canApproveKhoa || role === (process.env.ROLE_KHOA_GV_CNBM || "GV_CNBM");
-};
+const canEditNckh = (req) => permissionService.canEdit(req.session);
 
 const list = async (req, res) => {
   try {
@@ -54,7 +40,7 @@ const detail = async (req, res) => {
 
 const remove = async (req, res) => {
   try {
-    if (!canEditNckh(req)) {
+    if (!permissionService.canDelete(req.session)) {
       return res.status(403).json({ success: false, message: "Bạn không có quyền xóa dữ liệu NCKH" });
     }
     const userContext = {
@@ -71,6 +57,9 @@ const remove = async (req, res) => {
 
 const approveKhoa = async (req, res) => {
   try {
+    if (!permissionService.canApproveKhoa(req.session)) {
+      return res.status(403).json({ success: false, message: "Bạn không có quyền duyệt cấp Khoa" });
+    }
     const data = await recordService.updateKhoaApproval(req.params.id, req.body.khoaDuyet);
     res.json({ success: true, message: "Cập nhật duyệt khoa thành công", data });
   } catch (error) {
@@ -81,6 +70,9 @@ const approveKhoa = async (req, res) => {
 
 const approveVien = async (req, res) => {
   try {
+    if (!permissionService.canApproveVien(req.session)) {
+      return res.status(403).json({ success: false, message: "Bạn không có quyền duyệt cấp Viện" });
+    }
     const data = await recordService.updateVienApproval(req.params.id, req.body.vienNcDuyet);
     res.json({ success: true, message: "Cập nhật duyệt viện thành công", data });
   } catch (error) {
@@ -101,7 +93,33 @@ const getFilters = async (_req, res) => {
 
 const bulkApprovals = async (req, res) => {
   try {
+    const canKhoa = permissionService.canApproveKhoa(req.session);
+    const canVien = permissionService.canApproveVien(req.session);
+
+    if (!canKhoa && !canVien) {
+      return res.status(403).json({ success: false, message: "Bạn không có quyền duyệt dữ liệu NCKH" });
+    }
+
     const { updates } = req.body;
+    if (Array.isArray(updates)) {
+      for (const item of updates) {
+        if (!item || typeof item !== "object") continue;
+
+        const hasVien = item.vienNcDuyet !== undefined;
+        const hasKhoa = item.khoaDuyet !== undefined;
+
+        if (hasVien && !canVien) {
+          return res.status(403).json({ success: false, message: "Bạn không có quyền duyệt cấp Viện" });
+        }
+
+        // Viện bỏ duyệt (0) được phép kèm reset khoaDuyet = 0; mọi thao tác khoaDuyet khác cần quyền Khoa.
+        const isVienUnapproveReset = hasVien && Number(item.vienNcDuyet) === 0 && Number(item.khoaDuyet) === 0;
+        if (hasKhoa && !isVienUnapproveReset && !canKhoa) {
+          return res.status(403).json({ success: false, message: "Bạn không có quyền duyệt cấp Khoa" });
+        }
+      }
+    }
+
     const result = await recordService.updateBulkApprovals(updates);
     res.json({ success: true, message: result.message, data: result });
   } catch (error) {

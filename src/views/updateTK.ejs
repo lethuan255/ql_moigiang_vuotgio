@@ -193,9 +193,10 @@
             // Debug: In ra giá trị để kiểm tra
             console.log("data.MaPhongBan:", data.MaPhongBan, "data.isKhoa:", data.isKhoa);
 
-            // Biến để xác định phòng Khảo Thí
-            const phongKhaoThi = (data.MaPhongBan === APP_DEPARTMENTS.ktDbcl && data.isKhoa === 0);
-            console.log("phongKhaoThi in fetchPhongBan:", phongKhaoThi);
+            // Biến để xác định phòng Khảo Thí và Viện Nghiên Cứu
+            const phongKhaoThi = ((data.MaPhongBan === APP_DEPARTMENTS.khaoThi || data.MaPhongBan === "KT&amp;ĐBCL" || data.MaPhongBan === "KT&ĐBCL") && data.isKhoa === 0);
+            const vienNghienCuu = ((data.MaPhongBan === APP_DEPARTMENTS.ncHtpt || data.MaPhongBan === "NC&amp;HTPT" || data.MaPhongBan === "NC&HTPT") && data.isKhoa === 0);
+            console.log("phongKhaoThi in fetchPhongBan:", phongKhaoThi, "vienNghienCuu:", vienNghienCuu);
 
             // Kiểm tra isKhoa và cập nhật quyền dựa theo giá trị
             if (data.isKhoa === 1) {
@@ -204,9 +205,9 @@
           <option value="${APP_ROLES.gv_khoa}">Giảng Viên</option>
           <option value="${APP_ROLES.gv_cnbm_khoa}">Giảng viên-Chủ nhiệm bộ môn</option>
           <option value="${APP_ROLES.lanhDao_khoa}">Lãnh đạo khoa</option>`;
-            } else if (phongKhaoThi) {
-              console.log("Applying KT&ĐBCL permissions in fetchPhongBan");
-              // Trường hợp riêng cho phòng Khảo Thí (KT&ĐBCL)
+            } else if (phongKhaoThi || vienNghienCuu) {
+              console.log("Applying KT&ĐBCL / NC&HTPT permissions in fetchPhongBan");
+              // Phòng Khảo Thí (KT&ĐBCL) và Viện Nghiên Cứu (NC&HTPT) có đủ 3 quyền
               quyenSelect.innerHTML = `
           <option value="${APP_ROLES.lanhDao_phong}">Lãnh đạo</option>
           <option value="${APP_ROLES.troLy_phong}">Trợ lý</option>

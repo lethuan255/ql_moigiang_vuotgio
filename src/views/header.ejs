@@ -1176,6 +1176,14 @@
             links[3].style.display = "block";
             links[4].style.display = "block";
             links[5].style.display = "block";
+        } else if (nckhNavChild && maPhongBan === APP_DEPARTMENTS.ncHtpt) {
+            // Tài khoản Thường của Viện NC chỉ xem (Danh sách, Thống kê, Xuất báo cáo), ẩn Thêm mới NCKH
+            const addNewNckhLink = nckhNavChild.querySelector(
+                'a[href^="/v3/nckh/them-moi-nckh"]',
+            );
+            if (addNewNckhLink) {
+                addNewNckhLink.style.display = "none";
+            }
         }
 
         // phòng nckh chỉ hiển thị nckh, log, thống kê
