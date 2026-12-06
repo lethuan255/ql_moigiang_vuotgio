@@ -357,41 +357,63 @@ const AdminController = {
     },
 
     postthemTK: async (req, res) => {
-        const TenDangNhap = req.body.TenDangNhap;
+        const TenDangNhap = (req.body.TenDangNhap || "").trim();
         const id_User = req.body.id_User;
         const MatKhau = req.body.MatKhau;
-        //const MaPhongBan = req.body.MaPhongBan;
-        const Quyen = req.body.Quyen;
-        const Khoa = req.body.isKhoa;
+        const bodyMaPhongBan = (req.body.MaPhongBan || "").trim();
+        const Quyen = (req.body.Quyen || "").trim();
+        let Khoa = req.body.isKhoa;
         const connection = await createPoolConnection();
 
-        // Check trùng tên đăng nhập
-        const checkDuplicateQuery = `
+        try {
+            if (!TenDangNhap || !MatKhau || !id_User || !Quyen) {
+                return res.status(400).json({
+                    message: "Vui lòng chọn nhân viên và nhập đầy đủ tên đăng nhập, mật khẩu, phòng ban, quyền.",
+                });
+            }
+
+            // Check trùng tên đăng nhập
+            const checkDuplicateQuery = `
     SELECT COUNT(*) as count 
     FROM taikhoannguoidung 
     WHERE LOWER(TenDangNhap) = LOWER(?)
   `;
 
-        const [duplicateRows] = await connection.query(checkDuplicateQuery, [
-            TenDangNhap,
-        ]);
+            const [duplicateRows] = await connection.query(checkDuplicateQuery, [
+                TenDangNhap,
+            ]);
 
-        console.log(duplicateRows);
+            if (duplicateRows[0].count > 0) {
+                return res.status(409).json({
+                    message: "Tên đăng nhập đã tồn tại. Vui lòng kiểm tra lại.",
+                });
+            }
 
-        if (duplicateRows[0].count > 0) {
-            connection.release(); // Giải phóng kết nối trước khi trả về
-            return res.status(409).json({
-                message: "Tên đăng nhập đã tồn tại. Vui lòng kiểm tra lại.",
-            });
-        }
+            // Lấy dữ liệu phòng ban từ nhân viên
+            const queryP = "SELECT MaPhongBan FROM nhanvien WHERE id_User = ?";
+            const [rs] = await connection.query(queryP, [id_User]);
 
-        // Lấy dữ liệu phòng ban
-        const queryP = "SELECT MaPhongBan FROM nhanvien where id_User = ?";
-        const [rs] = await connection.query(queryP, [id_User]);
+            if (!rs || rs.length === 0) {
+                return res.status(400).json({
+                    message: "Không tìm thấy nhân viên đã chọn. Vui lòng chọn lại nhân viên.",
+                });
+            }
 
-        let MaPhongBan = rs[0].MaPhongBan;
+            const MaPhongBan = bodyMaPhongBan || rs[0].MaPhongBan;
+            if (!MaPhongBan) {
+                return res.status(400).json({
+                    message: "Vui lòng chọn Mã Phòng ban.",
+                });
+            }
 
-        try {
+            if (Khoa === undefined || Khoa === null || Khoa === "") {
+                const [pbRows] = await connection.query(
+                    "SELECT isKhoa FROM phongban WHERE TRIM(MaPhongBan) = TRIM(?) LIMIT 1",
+                    [MaPhongBan],
+                );
+                Khoa = pbRows.length > 0 && pbRows[0].isKhoa ? 1 : 0;
+            }
+
             // Cập nhật bảng thứ hai
             const query2 = `
       INSERT INTO taikhoannguoidung (TenDangNhap, id_User, MatKhau)
@@ -435,10 +457,11 @@ const AdminController = {
             return res
                 .status(200)
                 .json({ message: "Tạo tài khoản mới thành công" });
-            //res.redirect("/thongTinTK?ThemTK=Success");
         } catch (error) {
             console.error("Lỗi khi cập nhật dữ liệu: ", error);
-            res.redirect("/thongTinTK?ThemTK=False");
+            return res.status(500).json({
+                message: error.message || "Có lỗi xảy ra khi tạo tài khoản.",
+            });
         } finally {
             if (connection) connection.release(); // Đảm bảo giải phóng kết nối
         }
@@ -586,25 +609,41 @@ const AdminController = {
     },
 
     getTenNhanVien: async (req, res) => {
-        const TenNhanVien = req.query.TenNhanVien; // Lấy TenNhanVien từ query string
+        const TenNhanVien = (req.query.TenNhanVien || "").trim();
+        const idUserParam = req.query.id_User;
         let connection = await createPoolConnection();
         try {
-            // Lấy MaPhongBan và isKhoa từ bảng nhanvien và phongban dựa vào TenNhanVien
-            const query1 = `
-            SELECT nhanvien.MaPhongBan, phongban.isKhoa, nhanvien.id_User 
-            FROM nhanvien 
-            INNER JOIN phongban ON nhanvien.MaPhongBan = phongban.MaPhongBan 
-            WHERE nhanvien.TenNhanVien = ?
+            const query1 = idUserParam
+                ? `
+            SELECT nhanvien.MaPhongBan, phongban.isKhoa, nhanvien.id_User, nhanvien.TenNhanVien
+            FROM nhanvien
+            LEFT JOIN phongban ON TRIM(nhanvien.MaPhongBan) = TRIM(phongban.MaPhongBan)
+            WHERE nhanvien.id_User = ?
+            LIMIT 1
+        `
+                : `
+            SELECT nhanvien.MaPhongBan, phongban.isKhoa, nhanvien.id_User, nhanvien.TenNhanVien
+            FROM nhanvien
+            LEFT JOIN phongban ON TRIM(nhanvien.MaPhongBan) = TRIM(phongban.MaPhongBan)
+            WHERE TRIM(nhanvien.TenNhanVien) = TRIM(?)
+            LIMIT 1
         `;
-            const [results1] = await connection.query(query1, [TenNhanVien]);
+            const [results1] = await connection.query(query1, [
+                idUserParam || TenNhanVien,
+            ]);
 
-            // Nếu có kết quả thì lấy MaPhongBan và isKhoa
             const MaPhongBan =
-                results1.length > 0 ? results1[0].MaPhongBan : null;
-            const isKhoa = results1.length > 0 ? results1[0].isKhoa : null;
+                results1.length > 0 && results1[0].MaPhongBan
+                    ? String(results1[0].MaPhongBan).trim()
+                    : null;
+            const isKhoa =
+                results1.length > 0 &&
+                results1[0].isKhoa !== null &&
+                results1[0].isKhoa !== undefined
+                    ? Number(results1[0].isKhoa)
+                    : null;
             const id_User = results1.length > 0 ? results1[0].id_User : null;
 
-            // Trả về dữ liệu JSON
             res.json({ MaPhongBan, isKhoa, id_User });
         } catch (error) {
             console.error("Lỗi khi truy vấn cơ sở dữ liệu: ", error);
@@ -617,14 +656,16 @@ const AdminController = {
     getthemTaiKhoan: async (req, res) => {
         let connection = await createPoolConnection();
         try {
-            // Kết nối tới cơ sở dữ liệu
-            const query2 = "SELECT TenNhanVien FROM nhanvien";
-            const [results2] = await connection.query(query2);
-            let TenNhanVien = results2;
+            const [results2] = await connection.query(
+                "SELECT id_User, TenNhanVien, MaPhongBan FROM nhanvien ORDER BY TenNhanVien ASC",
+            );
+            const [departmentLists] = await connection.query(
+                "SELECT MaPhongBan, TenPhongBan, isKhoa FROM phongban ORDER BY MaPhongBan ASC",
+            );
 
-            // Render trang với 2 biến: departmentLists và user
             res.render("themTk.ejs", {
-                TenNhanVien: TenNhanVien,
+                TenNhanVien: results2,
+                departmentLists: departmentLists,
             });
         } catch (error) {
             console.error("Lỗi: ", error);
@@ -872,7 +913,7 @@ const AdminController = {
         let connection = await createPoolConnection();
         try {
             const results = await connection.query(
-                "SELECT TenNhanVien FROM nhanvien WHERE TenNhanVien LIKE ? ESCAPE '\\\\'",
+                "SELECT id_User, TenNhanVien, MaPhongBan FROM nhanvien WHERE TenNhanVien LIKE ? ESCAPE '\\\\' ORDER BY TenNhanVien ASC LIMIT 20",
                 [pattern],
             );
             res.json(results);
