@@ -4,9 +4,10 @@ const pool = require("../config/Pool");
 const tkbServices = require("../services/tkbServices");
 const QcTkbFactory = require("../services/qcTkb/QcTkbFactory");
 
-function getFirstParenthesesContent(str) {
-  const match = str.match(/\(([^)]+)\)/);
-  return match ? match[1] : null;
+function getLastParenthesesContent(str) {
+  if (typeof str !== "string") return null;
+  const matches = [...str.matchAll(/\(([^)]+)\)/g)];
+  return matches.length > 0 ? matches[matches.length - 1][1] : null;
 }
 
 function extractPrefix(str) {
@@ -282,7 +283,7 @@ const importExcelTKB = async (req, res) => {
     for (let i = 0; i < renamedData.length; i++) {
       const row = renamedData[i];
       // Tìm hệ đào tạo của lớp học phần
-      const classType = getFirstParenthesesContent(row.course_name) || "";
+      const classType = getLastParenthesesContent(row.course_name) || "";
 
       const { he_dao_tao, bonus_time } = getHeDaoTao(classType, kiTuBatDauArr);
 
