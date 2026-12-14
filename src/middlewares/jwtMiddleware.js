@@ -1,5 +1,6 @@
 const jwt = require("jsonwebtoken");
 require("dotenv").config();
+const { JWT_SECRET } = require("../config/authSecrets");
 
 /**
  * Middleware để xác thực JWT token
@@ -14,8 +15,7 @@ const verifyToken = (req, res, next) => {
   }
 
   try {
-    const secret = process.env.JWT_SECRET || "your-secret-key";
-    const decoded = jwt.verify(token, secret);
+    const decoded = jwt.verify(token, JWT_SECRET);
     
     // Gán thông tin user vào request object
     req.user = decoded;

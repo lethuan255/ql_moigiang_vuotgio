@@ -8,6 +8,7 @@ const session = require("express-session");
 const cookieParser = require("cookie-parser");
 const jwt = require("jsonwebtoken");
 const login = require("./routes/loginRoute");
+const { JWT_SECRET, SESSION_SECRET } = require("./config/authSecrets");
 //const importFile = require("./routes/importRoute");
 
 const fs = require("fs");
@@ -115,12 +116,12 @@ configViewEngine(app);
 // Thiết lập session trong Express
 app.use(
   session({
-    secret: "your-secret-key",
+    secret: SESSION_SECRET,
     resave: false,
-    saveUninitialized: true,
+    saveUninitialized: false,
     rolling: true, // Gia hạn mỗi request
     // Đặt true nếu bạn sử dụng HTTPS
-    cookie: { maxAge: 3600000 }, // Session sẽ hết hạn sau 1 giờ không hoạt động
+    cookie: { maxAge: 3600000, httpOnly: true, sameSite: "lax" }, // Session sẽ hết hạn sau 1 giờ không hoạt động
   })
 );
 
@@ -159,9 +160,9 @@ app.use((req, res, next) => {
 
   if (token) {
     try {
-      const secret = process.env.JWT_SECRET || "your-secret-key";
-      const decoded = jwt.verify(token, secret);
-      
+      const decoded = jwt.verify(token, JWT_SECRET);
+      req.user = decoded;
+
       // Populate session-like data from decoded token
       req.session.userId = decoded.userId;
       req.session.username = decoded.username;

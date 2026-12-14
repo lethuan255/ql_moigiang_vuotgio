@@ -3,6 +3,9 @@ const fs = require('fs');
 const ExcelJS = require('exceljs');
 const XLSX = require('xlsx');
 const createPoolConnection = require('../config/databasePool');
+const { resolveSafeFileName, hasAllowedExtension } = require('../utils/pathSecurity');
+
+const ALLOWED_UNC_TEMPLATE_EXTENSIONS = new Set(['.xlsx', '.xls']);
 
 // Đường dẫn thư mục templates
 const TEMPLATES_DIR = path.join(__dirname, '../templates/uy-nhiem-chi');
@@ -2077,17 +2080,28 @@ const suaMauUyNhiemController = {
   // Tải file mẫu ủy nhiệm
   downloadMauUyNhiem: (req, res) => {
     const fileName = req.params.fileName || 'Mẫu ủy nhiệm chi.xlsx';
-    const filePath = path.join(TEMPLATES_DIR, fileName);
+    if (!hasAllowedExtension(fileName, ALLOWED_UNC_TEMPLATE_EXTENSIONS)) {
+      return res.status(400).send('Tên tệp mẫu không hợp lệ');
+    }
+
+    let filePath;
+    try {
+      filePath = resolveSafeFileName(TEMPLATES_DIR, fileName);
+    } catch (err) {
+      return res.status(400).send('Tên tệp mẫu không hợp lệ');
+    }
 
     fs.access(filePath, fs.constants.F_OK, (err) => {
       if (err) {
         return res.status(404).send('Tệp mẫu ủy nhiệm không tìm thấy');
       }
 
-      res.download(filePath, fileName, (err) => {
+      res.download(filePath, path.basename(filePath), (err) => {
         if (err) {
           console.error('Lỗi khi tải xuống mẫu ủy nhiệm:', err);
-          res.status(500).send('Có lỗi xảy ra khi tải xuống');
+          if (!res.headersSent) {
+            res.status(500).send('Có lỗi xảy ra khi tải xuống');
+          }
         }
       });
     });
@@ -2136,17 +2150,28 @@ const suaMauUyNhiemController = {
   // Tải file mẫu ủy nhiệm mật mã
   downloadMauMatMa: (req, res) => {
     const fileName = req.params.fileName || 'Mẫu Ủy Nhiệm Chi Mật Mã.xlsx';
-    const filePath = path.join(TEMPLATES_DIR, fileName);
+    if (!hasAllowedExtension(fileName, ALLOWED_UNC_TEMPLATE_EXTENSIONS)) {
+      return res.status(400).send('Tên tệp mẫu không hợp lệ');
+    }
+
+    let filePath;
+    try {
+      filePath = resolveSafeFileName(TEMPLATES_DIR, fileName);
+    } catch (err) {
+      return res.status(400).send('Tên tệp mẫu không hợp lệ');
+    }
 
     fs.access(filePath, fs.constants.F_OK, (err) => {
       if (err) {
         return res.status(404).send('Tệp mẫu ủy nhiệm mật mã không tìm thấy');
       }
 
-      res.download(filePath, fileName, (err) => {
+      res.download(filePath, path.basename(filePath), (err) => {
         if (err) {
           console.error('Lỗi khi tải xuống mẫu ủy nhiệm mật mã:', err);
-          res.status(500).send('Có lỗi xảy ra khi tải xuống');
+          if (!res.headersSent) {
+            res.status(500).send('Có lỗi xảy ra khi tải xuống');
+          }
         }
       });
     });

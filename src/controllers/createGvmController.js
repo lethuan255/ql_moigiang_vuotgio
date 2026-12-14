@@ -2,6 +2,10 @@ const createPoolConnection = require("../config/databasePool");
 const path = require("path");
 const fs = require("fs");
 const appRoot = require("app-root-path");
+const {
+  resolveGvmFolder,
+  resolveSafeFileName,
+} = require("../utils/pathSecurity");
 
 const fsp = fs.promises;
 
@@ -52,7 +56,7 @@ const persistFilePlan = async (plan, folderPath) => {
 
   await Promise.all(
     Object.values(plan).map(({ filename, buffer }) => {
-      const filePath = path.join(folderPath, filename);
+      const filePath = resolveSafeFileName(folderPath, filename);
       return fsp.writeFile(filePath, buffer);
     })
   );
@@ -229,9 +233,8 @@ let createGvm = async (req, res) => {
         // Continue with the response even if logging fails
       }
 
-      const folderPath = path.join(
+      const folderPath = resolveGvmFolder(
         appRoot.path || appRoot,
-        "Giang_Vien_Moi",
         khoa,
         MonGiangDayChinh,
         HoTen

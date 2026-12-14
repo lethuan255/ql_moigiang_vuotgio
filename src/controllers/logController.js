@@ -2,6 +2,7 @@ const createConnection = require("../config/databasePool");
 const fs = require('fs');
 const path = require('path');
 const { Document, Packer, Paragraph, TextRun, AlignmentType } = require('docx');
+const { resolveSafeFileName } = require('../utils/pathSecurity');
 
 // src/controllers/logController.js
 const logController = {
@@ -390,24 +391,39 @@ const logController = {
   downloadLogFile: async (req, res) => {
     try {
       const fileName = req.params.filename;
-      
+      if (!fileName || !fileName.startsWith('Log_') || !fileName.endsWith('.docx')) {
+        return res.status(400).send('Tên file log không hợp lệ');
+      }
+
       // Kiểm tra trong thư mục logs
       const logDir = path.resolve(__dirname, '..', '..', 'logs');
-      let filePath = path.join(logDir, fileName);
-      
-      // Nếu không tìm thấy trong thư mục logs, kiểm tra trong thư mục public/logs
-      if (!fs.existsSync(filePath)) {
-        const publicLogDir = path.resolve(__dirname, '..', 'public', 'logs');
-        filePath = path.join(publicLogDir, fileName);
+      const publicLogDir = path.resolve(__dirname, '..', 'public', 'logs');
+
+      let filePath = null;
+      try {
+        const candidate = resolveSafeFileName(logDir, fileName);
+        if (fs.existsSync(candidate)) {
+          filePath = candidate;
+        }
+      } catch (e) {
+        return res.status(400).send('Tên file log không hợp lệ');
       }
-      
-      console.log("Đường dẫn file log cần tải:", filePath);
-      
-      if (fs.existsSync(filePath)) {
-        console.log("Đang tải file log:", filePath);
-        return res.download(filePath);
+
+      // Nếu không tìm thấy trong thư mục logs, kiểm tra trong thư mục public/logs
+      if (!filePath) {
+        try {
+          const publicCandidate = resolveSafeFileName(publicLogDir, fileName);
+          if (fs.existsSync(publicCandidate)) {
+            filePath = publicCandidate;
+          }
+        } catch (e) {
+          return res.status(400).send('Tên file log không hợp lệ');
+        }
+      }
+
+      if (filePath) {
+        return res.download(filePath, path.basename(filePath));
       } else {
-        console.log("File không tồn tại:", filePath);
         return res.status(404).send('File không tồn tại');
       }
     } catch (err) {

@@ -2,25 +2,33 @@ const express = require('express');
 const router = express.Router();
 const multer = require('multer');
 const path = require('path');
+const { resolveSafeFileName, hasAllowedExtension } = require('../utils/pathSecurity');
 const { taiUyNhiemChiController, suaMauUyNhiemController } = require('../controllers/uyNhiemChiController');
+
+const TEMPLATES_DIR = path.resolve(__dirname, '../templates/uy-nhiem-chi/');
+const ALLOWED_UNC_EXTENSIONS = new Set(['.xlsx', '.xls']);
 
 // Cấu hình multer cho upload file
 const storage = multer.diskStorage({
   destination: function (req, file, cb) {
-    cb(null, path.join(__dirname, '../templates/uy-nhiem-chi/'));
+    cb(null, TEMPLATES_DIR);
   },
   filename: function (req, file, cb) {
-    // Giữ nguyên tên file gốc
-    cb(null, file.originalname);
+    try {
+      if (!hasAllowedExtension(file.originalname, ALLOWED_UNC_EXTENSIONS)) {
+        return cb(new Error('Tên file mẫu Excel không hợp lệ'));
+      }
+      resolveSafeFileName(TEMPLATES_DIR, file.originalname);
+      cb(null, path.basename(file.originalname));
+    } catch (err) {
+      cb(new Error('Tên file mẫu không hợp lệ'));
+    }
   }
 });
 
 const fileFilter = (req, file, cb) => {
   // Chỉ chấp nhận file Excel
-  if (file.mimetype === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' || 
-      file.mimetype === 'application/vnd.ms-excel' ||
-      file.originalname.toLowerCase().endsWith('.xlsx') ||
-      file.originalname.toLowerCase().endsWith('.xls')) {
+  if (hasAllowedExtension(file.originalname, ALLOWED_UNC_EXTENSIONS)) {
     cb(null, true);
   } else {
     cb(new Error('Chỉ chấp nhận file Excel (.xlsx, .xls)'), false);

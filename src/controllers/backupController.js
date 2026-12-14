@@ -3,6 +3,7 @@ const fs = require("fs");
 const path = require("path");
 const multer = require("multer");
 const createPoolConnection = require("../config/databasePool");
+const { resolveSafeFileName } = require("../utils/pathSecurity");
 
 async function createConnectionWithMultipleStatements() {
   const connection = await createPoolConnection(); // ✅ Gọi đúng hàm để lấy kết nối
@@ -11,8 +12,17 @@ async function createConnectionWithMultipleStatements() {
 }
 
 const BACKUP_DIR = path.join(process.cwd(), "backups");
-// Cấu hình multer để lưu file SQL
-const upload = multer({ dest: BACKUP_DIR });
+// Cấu hình multer để lưu file SQL (chỉ cho phép file .sql)
+const upload = multer({
+  dest: BACKUP_DIR,
+  limits: { fileSize: 100 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => {
+    if (file && file.originalname && file.originalname.toLowerCase().endsWith(".sql")) {
+      return cb(null, true);
+    }
+    return cb(new Error("Chỉ cho phép tải lên file .sql!"), false);
+  },
+});
 
 // Kiểm tra thư mục backup
 if (!fs.existsSync(BACKUP_DIR)) {
@@ -101,7 +111,18 @@ const resetDatabase = async (req, res) => {
     }
     // Trường hợp 2: Người dùng chọn file từ danh sách backup
     else if (req.body.backupFileName) {
-      filePath = path.join(BACKUP_DIR, req.body.backupFileName); // Đường dẫn đầy đủ
+      if (!String(req.body.backupFileName).toLowerCase().endsWith(".sql")) {
+        return res
+          .status(400)
+          .json({ success: false, message: "Tên file backup không hợp lệ!" });
+      }
+      try {
+        filePath = resolveSafeFileName(BACKUP_DIR, req.body.backupFileName);
+      } catch (pathErr) {
+        return res
+          .status(400)
+          .json({ success: false, message: "Tên file backup không hợp lệ!" });
+      }
       console.log("📂 File SQL được chọn từ backup:", filePath);
     }
     // Nếu không có file nào, báo lỗi
@@ -296,7 +317,18 @@ const addToDatabase = async (req, res) => {
     }
     // Trường hợp 2: Người dùng chọn file từ danh sách backup
     else if (req.body.backupFileName) {
-      filePath = path.join(BACKUP_DIR, req.body.backupFileName); // Đường dẫn đầy đủ
+      if (!String(req.body.backupFileName).toLowerCase().endsWith(".sql")) {
+        return res
+          .status(400)
+          .json({ success: false, message: "Tên file backup không hợp lệ!" });
+      }
+      try {
+        filePath = resolveSafeFileName(BACKUP_DIR, req.body.backupFileName);
+      } catch (pathErr) {
+        return res
+          .status(400)
+          .json({ success: false, message: "Tên file backup không hợp lệ!" });
+      }
       console.log("📂 File SQL được chọn từ backup:", filePath);
     }
     // Nếu không có file nào, báo lỗi
@@ -442,6 +474,9 @@ const addToDatabase = async (req, res) => {
         error: error.message,
       });
   } finally {
+    if (req.file && req.file.path && fs.existsSync(req.file.path)) {
+      fs.unlink(req.file.path, () => {});
+    }
     if (connection) connection.release(); // Giải phóng kết nối
   }
 };

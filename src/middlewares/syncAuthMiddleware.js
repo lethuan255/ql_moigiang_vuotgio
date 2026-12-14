@@ -9,26 +9,25 @@
  */
 const requireAdmin = (req, res, next) => {
     try {
+        const userId = req.session?.userId || req.user?.userId;
+        const role = req.session?.role || req.user?.role;
+
         // Check if user is logged in
-        if (!req.session || !req.session.userId) {
+        if (!userId || !role) {
             return res.status(401).json({
                 success: false,
                 message: "Unauthorized - Authentication required",
             });
         }
 
-        // For now, allow any logged-in user to access sync
-        // You can add more strict role checking here if needed
-        // Example: Check if user is actually admin
-        //const userRole = req.session.Quyen;
-        //if (userRole !== "Admin") {
-        //  return res.status(403).json({
-        //    success: false,
-        //    message: "Forbidden - Admin access required",
-        //  });
-        //}
+        // Enforce strict ADMIN role for all sync endpoints
+        if (role !== "ADMIN") {
+            return res.status(403).json({
+                success: false,
+                message: "Forbidden - Admin access required",
+            });
+        }
 
-        // User is authenticated - allow access
         next();
     } catch (error) {
         console.error("Admin middleware error:", error);

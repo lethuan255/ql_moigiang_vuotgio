@@ -1,6 +1,7 @@
 const pool = require("../config/Pool");
 const jwt = require("jsonwebtoken");
 require("dotenv").config();
+const { JWT_SECRET, JWT_REFRESH_SECRET } = require("../config/authSecrets");
 
 /**
  * Controller xử lý cấp lại Access Token từ Refresh Token
@@ -32,10 +33,9 @@ const refresh = async (req, res) => {
     }
 
     // 2. Xác thực Refresh Token với jsonwebtoken
-    const refreshSecret = process.env.JWT_REFRESH_SECRET || "your-refresh-secret-key";
     let decoded;
     try {
-      decoded = jwt.verify(refreshToken, refreshSecret);
+      decoded = jwt.verify(refreshToken, JWT_REFRESH_SECRET);
     } catch (err) {
       return res.status(403).json({ message: "Refresh token không hợp lệ" });
     }
@@ -71,7 +71,7 @@ const refresh = async (req, res) => {
         isKhoa: roleInfo.isKhoa || null,
         TenNhanVien
       },
-      process.env.JWT_SECRET || "your-secret-key",
+      JWT_SECRET,
       { expiresIn: "15m" }
     );
 

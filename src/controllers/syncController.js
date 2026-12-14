@@ -13,6 +13,11 @@ const archiver = require("archiver");
 const unzipper = require("unzipper");
 const multer = require("multer");
 const appRoot = require("app-root-path");
+const {
+    resolveSafeChildPath,
+    hasAllowedExtension,
+    getAllowedGvmExtensions,
+} = require("../utils/pathSecurity");
 
 const GVM_FOLDER = path.join(appRoot.path, "Giang_Vien_Moi");
 
@@ -1896,7 +1901,8 @@ exports.importGvmFiles = async (req, res) => {
     let filesAdded = 0;
     let filesOverwritten = 0;
     const errors = [];
-    
+    const allowedExtensions = getAllowedGvmExtensions();
+
     // Tracking details
     const MAX_LOGS = 3000;
     let logsCount = 0;
@@ -1905,34 +1911,85 @@ exports.importGvmFiles = async (req, res) => {
         logs: []
     };
 
+    const zipPath = req.file.path;
+
     try {
-        // req.file.path từ multer diskStorage
-        const zipPath = req.file.path;
+        if (!req.file.originalname || !req.file.originalname.toLowerCase().endsWith(".zip")) {
+            return res.status(400).json({
+                success: false,
+                message: "Chỉ chấp nhận file nén định dạng .zip.",
+            });
+        }
+
+        fs.mkdirSync(GVM_FOLDER, { recursive: true });
 
         await new Promise((resolve, reject) => {
             const fileStream = fs.createReadStream(zipPath);
+            const writePromises = [];
+            let settled = false;
+
+            const failOnce = (err) => {
+                if (!settled) {
+                    settled = true;
+                    reject(err);
+                }
+            };
+
+            fileStream.on("error", failOnce);
 
             fileStream
                 .pipe(unzipper.Parse())
                 .on("entry", (entry) => {
-                    let entryPath = entry.path.replace(/\\/g, "/");
+                    const rawEntryPath = String(entry.path || "");
+                    let entryPath = rawEntryPath.replace(/\\/g, "/");
+
+                    // Reject symbolic links inside ZIP archives (POSIX symlink mode 0120000)
+                    const unixMode = (entry.vars?.externalFileAttributes >>> 16) & 0o170000;
+                    if (entry.type === "SymbolicLink" || unixMode === 0o120000) {
+                        errors.push({ file: rawEntryPath, error: "Symbolic links are not allowed in archive" });
+                        entry.autodrain();
+                        return;
+                    }
 
                     // Loại bỏ tiền tố Giang_Vien_Moi/ nếu quá trình ZIP bao gồm cả thư mục gốc
                     if (entryPath.startsWith("Giang_Vien_Moi/")) {
                         entryPath = entryPath.substring("Giang_Vien_Moi/".length);
                     }
 
-                    if (!entryPath) {
+                    if (!entryPath || (entry.type === "Directory" && entryPath === "/")) {
                         entry.autodrain();
                         return;
                     }
 
-                    const fullDestPath = path.join(GVM_FOLDER, entryPath);
+                    let fullDestPath;
+                    try {
+                        fullDestPath = resolveSafeChildPath(GVM_FOLDER, entryPath, {
+                            allowDirectoryTrailingSlash: entry.type === "Directory",
+                        });
+                    } catch (pathErr) {
+                        errors.push({ file: rawEntryPath, error: pathErr.message });
+                        entry.autodrain();
+                        return;
+                    }
 
                     if (entry.type === "Directory") {
-                        if (!fs.existsSync(fullDestPath)) {
-                            fs.mkdirSync(fullDestPath, { recursive: true });
+                        try {
+                            if (!fs.existsSync(fullDestPath)) {
+                                fs.mkdirSync(fullDestPath, { recursive: true });
+                            }
+                        } catch (dirErr) {
+                            errors.push({ file: rawEntryPath, error: dirErr.message });
                         }
+                        entry.autodrain();
+                        return;
+                    }
+
+                    const fileName = path.basename(fullDestPath);
+                    if (!hasAllowedExtension(fileName, allowedExtensions)) {
+                        errors.push({
+                            file: rawEntryPath,
+                            error: `Định dạng file không được phép: ${fileName}`,
+                        });
                         entry.autodrain();
                         return;
                     }
@@ -1943,68 +2000,87 @@ exports.importGvmFiles = async (req, res) => {
 
                     let alreadyExists = false;
                     const baseName = path.parse(fullDestPath).name;
-                    const fileName = path.basename(fullDestPath);
 
                     try {
                         const existingFiles = fs.readdirSync(dirPath);
                         for (const file of existingFiles) {
                             // Bỏ qua thư mục con (nếu có)
-                            const stat = fs.statSync(path.join(dirPath, file));
-                            if (!stat.isDirectory() && path.parse(file).name === baseName) {
+                            const existingFullPath = path.join(dirPath, file);
+                            const stat = fs.lstatSync(existingFullPath);
+                            if (!stat.isDirectory() && !stat.isSymbolicLink() && path.parse(file).name === baseName) {
                                 alreadyExists = true;
                                 // Nếu đuôi mở rộng khác thẻ đến (VD: .png vs .jpg), xoá cái cũ đi
                                 if (file !== fileName) {
-                                    fs.unlinkSync(path.join(dirPath, file));
+                                    fs.unlinkSync(existingFullPath);
                                 }
                                 break;
                             }
                         }
-                    } catch(e) {
+                    } catch (e) {
                         // ignore error
                     }
 
-                    entry.pipe(fs.createWriteStream(fullDestPath))
-                        .on("finish", () => {
+                    const writePromise = new Promise((resolveWrite) => {
+                        const outStream = fs.createWriteStream(fullDestPath, { flags: "w" });
+
+                        outStream.on("finish", () => {
                             const isAdded = !alreadyExists;
                             if (alreadyExists) {
                                 filesOverwritten++;
                             } else {
                                 filesAdded++;
                             }
-                            
+
                             // Phân tích Department (Thư mục đầu tiên)
                             const parts = entryPath.split("/");
                             const department = parts[0] ? parts[0] : "Khác";
                             if (!details.departments[department]) {
                                 details.departments[department] = { added: 0, overwritten: 0 };
                             }
-                            
+
                             if (isAdded) {
                                 details.departments[department].added++;
                             } else {
                                 details.departments[department].overwritten++;
                             }
-                            
+
                             // Thu thập logs với giới hạn
                             if (logsCount < MAX_LOGS) {
                                 details.logs.push(`[${isAdded ? 'NEW' : 'OVERWRITTEN'}] ${entryPath}`);
                                 logsCount++;
                             }
-                        })
-                        .on("error", (err) => {
-                            errors.push({ file: entryPath, error: err.message });
-                            console.error(`[GVM SYNC] Lỗi ghi file ${entryPath}:`, err.message);
+                            resolveWrite();
                         });
+
+                        outStream.on("error", (err) => {
+                            errors.push({ file: rawEntryPath, error: err.message });
+                            console.error(`[GVM SYNC] Lỗi ghi file ${rawEntryPath}:`, err.message);
+                            resolveWrite();
+                        });
+
+                        entry.on("error", (err) => {
+                            outStream.destroy();
+                            errors.push({ file: rawEntryPath, error: err.message });
+                            resolveWrite();
+                        });
+
+                        entry.pipe(outStream);
+                    });
+
+                    writePromises.push(writePromise);
                 })
-                .on("finish", () => {
-                    // Dọn dẹp file zip tạm
-                    if (fs.existsSync(zipPath)) fs.unlinkSync(zipPath);
-                    resolve();
+                .on("finish", async () => {
+                    try {
+                        await Promise.all(writePromises);
+                        if (!settled) {
+                            settled = true;
+                            resolve();
+                        }
+                    } catch (err) {
+                        failOnce(err);
+                    }
                 })
-                .on("error", (err) => {
-                    if (fs.existsSync(zipPath)) fs.unlinkSync(zipPath);
-                    reject(err);
-                });
+                .on("error", failOnce);
         });
 
         console.log(`[GVM SYNC] Import hoàn tất: +${filesAdded} mới, ~${filesOverwritten} ghi đè, ${errors.length} lỗi`);
@@ -2025,15 +2101,38 @@ exports.importGvmFiles = async (req, res) => {
             message: "Import GVM files thất bại",
             error: error.message,
         });
+    } finally {
+        if (zipPath && fs.existsSync(zipPath)) {
+            fs.unlink(zipPath, () => {});
+        }
     }
 };
 
 const os = require('os');
 const tempDir = os.tmpdir();
 
-// multer instance dùng cho importGvmFiles (disk storage, max 2GB)
-exports.gvmUpload = multer({
+const gvmZipMulter = multer({
     dest: tempDir,
     limits: { fileSize: 2048 * 1024 * 1024 }, // 2GB
+    fileFilter: (req, file, cb) => {
+        if (file && file.originalname && file.originalname.toLowerCase().endsWith(".zip")) {
+            cb(null, true);
+        } else {
+            cb(new Error("Chỉ chấp nhận file nén định dạng .zip."), false);
+        }
+    },
 }).single("gvmZip");
+
+// multer instance dùng cho importGvmFiles (disk storage, max 2GB)
+exports.gvmUpload = (req, res, next) => {
+    gvmZipMulter(req, res, (err) => {
+        if (err) {
+            return res.status(400).json({
+                success: false,
+                message: err.message || "Lỗi tải file ZIP",
+            });
+        }
+        next();
+    });
+};
 

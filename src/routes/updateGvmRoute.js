@@ -8,6 +8,13 @@ const router = express.Router();
 const fs = require("fs");
 
 const {
+  resolveGvmFolder,
+  resolveSafeFileName,
+  hasAllowedExtension,
+  getAllowedGvmExtensions,
+} = require("../utils/pathSecurity");
+
+const {
   getUpdateGvm,
   getViewGvm,
   postUpdateGvm,
@@ -15,26 +22,22 @@ const {
 
 const storage = multer.diskStorage({
   destination: function (req, file, cb) {
-    const HoTen = req.body.HoTen || "unknown-user"; // Đảm bảo có giá trị
-    const Khoa = req.body.maPhongBan || "unknown-dept"; // Lấy thông tin Khoa từ session
-    const BoMon = req.body.monGiangDayChinh || "unknown-subject"; // Lấy thông tin Bộ môn từ body
-
-    // Tạo đường dẫn thư mục chứa các folder con: Khoa/BoMon/HoTen
-    const userFolderPath = path.join(
-      appRoot.path,
-      "Giang_Vien_Moi",
-      Khoa,
-      BoMon,
-      HoTen
-    );
-
-    console.log("Đường dẫn thư mục:", userFolderPath);
+    let userFolderPath;
+    try {
+      userFolderPath = resolveGvmFolder(
+        appRoot.path,
+        req.body.maPhongBan,
+        req.body.monGiangDayChinh,
+        req.body.HoTen
+      );
+    } catch (err) {
+      return cb(new Error("Đường dẫn thư mục không hợp lệ!"), null);
+    }
 
     // Kiểm tra và tạo thư mục nếu chưa tồn tại
     if (!fs.existsSync(userFolderPath)) {
       try {
         fs.mkdirSync(userFolderPath, { recursive: true });
-        console.log("Thư mục đã được tạo:", userFolderPath);
       } catch (err) {
         console.error("Lỗi khi tạo thư mục:", err);
         return cb(err); // Báo lỗi nếu không thể tạo thư mục
@@ -44,12 +47,23 @@ const storage = multer.diskStorage({
     cb(null, userFolderPath); // Trả về đường dẫn lưu file
   },
   filename: function (req, file, cb) {
-    const HoTen = req.body.HoTen || "unknown-user"; // Đảm bảo có giá trị
-    const Khoa = req.body.maPhongBan || "unknown-dept"; // Lấy thông tin Khoa từ session
-    const BoMon = req.body.monGiangDayChinh || "unknown-subject";
+    let userFolderPath;
+    try {
+      userFolderPath = resolveGvmFolder(
+        appRoot.path,
+        req.body.maPhongBan,
+        req.body.monGiangDayChinh,
+        req.body.HoTen
+      );
+    } catch (err) {
+      return cb(new Error("Thông tin tên/khoa/bộ môn không hợp lệ!"), null);
+    }
+
+    const HoTen = String(req.body.HoTen || "unknown-user").trim();
+    const Khoa = String(req.body.maPhongBan || "unknown-dept").trim();
 
     let fieldName = file.fieldname; // Tên trường để phân loại file
-    const fileExtension = path.extname(file.originalname); // Lấy phần mở rộng của file
+    const fileExtension = path.extname(file.originalname).toLowerCase(); // Lấy phần mở rộng của file
 
     if (fieldName === "fileBoSung") {
       fieldName = `${Khoa}_${HoTen}`;
@@ -60,14 +74,11 @@ const storage = multer.diskStorage({
     }
 
     const fileName = `${fieldName}${fileExtension}`; // Tạo tên file mới
-
-    const userFolderPath = path.join(
-      appRoot.path,
-      "Giang_Vien_Moi",
-      Khoa,
-      BoMon,
-      HoTen
-    );
+    try {
+      resolveSafeFileName(userFolderPath, fileName);
+    } catch (err) {
+      return cb(new Error("Tên file tải lên không hợp lệ!"), null);
+    }
 
     try {
       // Lấy danh sách file trong thư mục
@@ -78,8 +89,6 @@ const storage = multer.diskStorage({
       files.forEach((existingFile) => {
         if (path.parse(existingFile).name === baseFileName) {
           const existingFilePath = path.join(userFolderPath, existingFile);
-          console.log("Xóa file cũ:", existingFilePath);
-
           fs.unlinkSync(existingFilePath); // Xóa file cũ
         }
       });
@@ -92,23 +101,20 @@ const storage = multer.diskStorage({
 });
 
 const imageFilter = function (req, file, cb) {
-  if (file == undefined) return;
-  // Accept images only
-  const allowedExtensions = process.env.ALLOWED_FILE_EXTENSIONS.split(",")
-    .map((ext) => ext.trim()) // bỏ khoảng trắng nếu có
-    .join("|"); // nối thành regex pattern
-
-  const extensionRegex = new RegExp(`\\.(${allowedExtensions})$`, "i");
-
-  // Dùng trong middleware hoặc hàm kiểm tra
-  if (!file.originalname.match(extensionRegex)) {
+  if (!file) return cb(null, false);
+  const allowedExtensions = getAllowedGvmExtensions();
+  if (!hasAllowedExtension(file.originalname, allowedExtensions)) {
     return cb(new Error("Chỉ cho phép các định dạng file hợp lệ!"), false);
   }
 
   cb(null, true);
 };
 
-let upload = multer({ storage: storage, fileFilter: imageFilter });
+let upload = multer({
+  storage: storage,
+  fileFilter: imageFilter,
+  limits: { fileSize: 20 * 1024 * 1024 },
+});
 
 router.get("/updateGvm/:id", getUpdateGvm);
 router.get("/viewGvm/:id", getViewGvm);

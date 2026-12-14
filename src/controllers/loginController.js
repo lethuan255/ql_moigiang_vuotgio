@@ -2,6 +2,7 @@ const pool = require("../config/Pool");
 require("dotenv").config();
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
+const { JWT_SECRET, JWT_REFRESH_SECRET } = require("../config/authSecrets");
 
 /**
  * Đăng nhập người dùng
@@ -78,14 +79,14 @@ const login = async (req, res) => {
         isKhoa,
         TenNhanVien
       },
-      process.env.JWT_SECRET || "your-secret-key",
+      JWT_SECRET,
       { expiresIn: "15m" }
     );
 
     // 2. Issue Refresh Token
     const refreshToken = jwt.sign(
       { userId: user.id_User },
-      process.env.JWT_REFRESH_SECRET || "your-refresh-secret-key",
+      JWT_REFRESH_SECRET,
       { expiresIn: "30d" }
     );
 

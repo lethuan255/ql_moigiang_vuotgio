@@ -4,7 +4,6 @@ const router = express.Router();
 const {
   gethomePage,
   getLogin,
-  getIndex,
   getImport,
   getDtaoduyet,
   getDtaoxemhd,
@@ -43,7 +42,7 @@ router.get("/homePage", gethomePage);
 // router.post("/abc/create", createUser);
 /////////////////////////////////
 router.get("/", getLogin);
-router.get("/index", getIndex);
+// [SECURITY] Removed unmapped /index route that rendered src/views/index.ejs
 //router.get("/dtxemhd", getDtaoxemhd);
 router.get("/daotaoduyet", getDtaoduyet);
 router.get("/api/v1/gvm/create-site", getDtaonhap);

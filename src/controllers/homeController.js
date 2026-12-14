@@ -13,10 +13,6 @@ const getLogin = (req, res) => {
   res.render("login.ejs");
 };
 
-const getIndex = (req, res) => {
-  res.render("index.ejs");
-};
-
 const getImport = (req, res) => {
   res.render("quychuan.themFileQuyChuan.ejs");
 };
@@ -277,7 +273,6 @@ const detectHeDaoTaoShared = async (req, res) => {
 module.exports = {
   gethomePage,
   getLogin,
-  getIndex,
   getImport,
   getDtaoduyet,
   //getDtaoxemhd,

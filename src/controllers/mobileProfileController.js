@@ -3,9 +3,7 @@ const crypto = require("crypto");
 const jwt = require("jsonwebtoken");
 
 const createPoolConnection = require("../config/databasePool");
-
-const JWT_SECRET = process.env.JWT_SECRET || "your-secret-key";
-const JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET || "your-refresh-secret-key";
+const { JWT_SECRET, JWT_REFRESH_SECRET } = require("../config/authSecrets");
 
 const getUserId = (req) => {
   const userId = Number(req.user?.userId);

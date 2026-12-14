@@ -2,6 +2,7 @@ const express = require("express");
 const router = express.Router();
 const login = require("../controllers/loginController"); // Giả sử bạn đã có authController
 const homeController = require("../controllers/homeController");
+const { requireAdminRole } = require("../middlewares/adminRoleMiddleware");
 
 // Trang đăng nhập (GET)
 router.get("/", (req, res) => {
@@ -9,7 +10,7 @@ router.get("/", (req, res) => {
 });
 
 // Main admin
-router.get("/admin", (req, res) => {
+router.get("/admin", requireAdminRole, (req, res) => {
   res.render("admin");
 });
 
