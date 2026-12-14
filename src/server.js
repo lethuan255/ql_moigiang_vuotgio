@@ -125,16 +125,16 @@ app.use(
   })
 );
 
-app.use(express.static(path.join(__dirname, "../node_modules")));
-app.use(express.static(path.join(__dirname, "public/images")));
-app.use(express.static(path.join(__dirname, "public")));
+app.use(express.static(path.join(__dirname, "../node_modules"), { maxAge: "7d" }));
+app.use(express.static(path.join(__dirname, "public/images"), { maxAge: "7d" }));
+app.use(express.static(path.join(__dirname, "public"), { maxAge: "1h" }));
 
 
 // == src of L ==
 app.set("view engine", "ejs");
 app.set("views", path.join(__dirname, "views"));
 
-app.use(express.static(path.join(__dirname, "public/js"))); // tệp js
+app.use(express.static(path.join(__dirname, "public/js"), { maxAge: "1h" })); // tệp js
 
 app.use("/", login);
 
