@@ -447,22 +447,29 @@ function tachLopHocPhan(chuoi) {
     };
   }
 
-  // Lấy thông tin học kỳ và năm học (cho phép khoảng trắng trước dấu '('
-  const infoMatch = chuoi.match(/-(\d+)-(\d+)\s*\(/);
-  const HocKi = infoMatch ? infoMatch[1] : null;
-  const namHoc2 = infoMatch ? infoMatch[2] : null;
-  const NamHoc = namHoc2 ? "20" + namHoc2 : null;
+  // Mã lớp luôn nằm ở cặp ngoặc (...) cuối cùng (tránh lấy nhầm chú thích ở giữa như "(có thể thay thế)")
+  const parenMatches = [...chuoi.matchAll(/\(\s*([^()]+?)\s*\)/g)];
+  const lastParen =
+    parenMatches.length > 0 ? parenMatches[parenMatches.length - 1] : null;
+  const Lop = lastParen ? lastParen[1].trim() : "";
 
-  // Lấy mã lớp từ dấu ngoặc đầu tiên
-  const lopMatch = chuoi.match(/\(\s*([^()]+?)\s*\)/);
-  const Lop = lopMatch ? lopMatch[1].trim() : "";
+  let HocKi = null;
+  let NamHoc = null;
+  let temp = chuoi;
 
-  // Xây dựng TenLop: loại bỏ phần '-HocKi-NamHoc(MaLop)', sau đó xóa cặp ngoặc chứa mã lớp, rồi loại bỏ dấu '-'
-  let temp = chuoi.replace(/-\d+-\d+\s*\([^()]+\)/, "");
-  if (Lop) {
-    const lopRegex = new RegExp(`\\(\\s*${Lop}\\s*\\)`);
-    temp = temp.replace(lopRegex, "");
+  if (lastParen) {
+    const beforeParen = chuoi.slice(0, lastParen.index);
+    const afterParen = chuoi.slice(lastParen.index + lastParen[0].length);
+    const infoMatch = beforeParen.match(/-(\d+)-(\d+)(?:-\d+)?\s*$/);
+    if (infoMatch) {
+      HocKi = infoMatch[1];
+      NamHoc = "20" + infoMatch[2];
+      temp = beforeParen.slice(0, infoMatch.index) + afterParen;
+    } else {
+      temp = beforeParen + afterParen;
+    }
   }
+
   const TenLop = temp.replace(/\s*-\s*/g, " ").trim();
 
   return {

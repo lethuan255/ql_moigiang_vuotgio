@@ -1,16 +1,442 @@
 {
-  "executedAt": "2026-06-08T13:03:22.734Z",
+  "executedAt": "2026-12-10T11:27:27.344Z",
   "durationMs": 7,
-  "sql": "SELECT id_User, TenNhanVien FROM nhanvien WHERE TenNhanVien LIKE '%Thuận%' LIMIT 200",
-  "rowCount": 2,
+  "sql": "SELECT Khoa, LopHocPhan, TenLop, DoiTuong, he_dao_tao FROM quychuan WHERE Dot=1 AND KiHoc=1 AND NamHoc='2026 - 2027' AND (TenLop LIKE 'C7%' OR TenLop LIKE 'D70%' OR TenLop IN ('ATB201','CTL201','AT1901')) ORDER BY Khoa, LopHocPhan, TenLop LIMIT 200",
+  "rowCount": 62,
   "rows": [
     {
-      "id_User": 11,
-      "TenNhanVien": "Lê Đức Thuận "
+      "Khoa": "ATTT",
+      "LopHocPhan": "Chuyên đề chuyên ngành chuyên sâu",
+      "TenLop": "AT1901",
+      "DoiTuong": "Đóng HP",
+      "he_dao_tao": "1"
     },
     {
-      "id_User": 54,
-      "TenNhanVien": "Phan Bích Thuận  "
+      "Khoa": "ATTT",
+      "LopHocPhan": "Học phần thi tốt nghiệp 1",
+      "TenLop": "AT1901",
+      "DoiTuong": "Đóng HP",
+      "he_dao_tao": "1"
+    },
+    {
+      "Khoa": "ATTT",
+      "LopHocPhan": "Học phần thi tốt nghiệp 2",
+      "TenLop": "AT1901",
+      "DoiTuong": "Đóng HP",
+      "he_dao_tao": "1"
+    },
+    {
+      "Khoa": "ATTT",
+      "LopHocPhan": "Kỹ thuật lập trình",
+      "TenLop": "ATB201",
+      "DoiTuong": "Cuba",
+      "he_dao_tao": "4"
+    },
+    {
+      "Khoa": "ATTT",
+      "LopHocPhan": "Nhập môn an toàn thông tin",
+      "TenLop": "ATB201",
+      "DoiTuong": "Cuba",
+      "he_dao_tao": "4"
+    },
+    {
+      "Khoa": "ATTT",
+      "LopHocPhan": "Thuật toán trong mật mã và an toàn thông tin",
+      "TenLop": "ATB201",
+      "DoiTuong": "Cuba",
+      "he_dao_tao": "4"
+    },
+    {
+      "Khoa": "ATTT",
+      "LopHocPhan": "Thực tập tốt nghiệp (5TC)",
+      "TenLop": "AT1901",
+      "DoiTuong": "Đóng HP",
+      "he_dao_tao": "1"
+    },
+    {
+      "Khoa": "ATTT",
+      "LopHocPhan": "Đồ án tốt nghiệp",
+      "TenLop": "AT1901",
+      "DoiTuong": "Đóng HP",
+      "he_dao_tao": "1"
+    },
+    {
+      "Khoa": "CB",
+      "LopHocPhan": "Toán chuyên đề (có thể thay thế)",
+      "TenLop": "ATB201",
+      "DoiTuong": "Cuba",
+      "he_dao_tao": "1"
+    },
+    {
+      "Khoa": "CNTT",
+      "LopHocPhan": "An toàn và bảo mật trong phát triển PM di động",
+      "TenLop": "C701",
+      "DoiTuong": "Đóng HP",
+      "he_dao_tao": "1"
+    },
+    {
+      "Khoa": "CNTT",
+      "LopHocPhan": "An toàn và bảo mật trong phát triển PM di động",
+      "TenLop": "C702",
+      "DoiTuong": "Đóng HP",
+      "he_dao_tao": "1"
+    },
+    {
+      "Khoa": "CNTT",
+      "LopHocPhan": "An toàn và bảo mật trong phát triển PM di động",
+      "TenLop": "C703",
+      "DoiTuong": "Đóng HP",
+      "he_dao_tao": "1"
+    },
+    {
+      "Khoa": "CNTT",
+      "LopHocPhan": "Công nghệ phần mềm",
+      "TenLop": "CTL201",
+      "DoiTuong": "Lào",
+      "he_dao_tao": "3"
+    },
+    {
+      "Khoa": "CNTT",
+      "LopHocPhan": "Hệ quản trị cơ sở dữ liệu Thực nghiệm",
+      "TenLop": "CTL201",
+      "DoiTuong": "Lào",
+      "he_dao_tao": "3"
+    },
+    {
+      "Khoa": "CNTT",
+      "LopHocPhan": "Lập trình Android nâng cao (có thể thay thế)",
+      "TenLop": "C701",
+      "DoiTuong": "Đóng HP",
+      "he_dao_tao": "1"
+    },
+    {
+      "Khoa": "CNTT",
+      "LopHocPhan": "Lập trình Android nâng cao (có thể thay thế)",
+      "TenLop": "C702",
+      "DoiTuong": "Đóng HP",
+      "he_dao_tao": "1"
+    },
+    {
+      "Khoa": "CNTT",
+      "LopHocPhan": "Lập trình Android nâng cao (có thể thay thế)",
+      "TenLop": "C703",
+      "DoiTuong": "Đóng HP",
+      "he_dao_tao": "1"
+    },
+    {
+      "Khoa": "CNTT",
+      "LopHocPhan": "Lập trình di động cơ bản",
+      "TenLop": "CTL201",
+      "DoiTuong": "Lào",
+      "he_dao_tao": "3"
+    },
+    {
+      "Khoa": "CNTT",
+      "LopHocPhan": "Linux và phần mềm mã nguồn mở (thay thế)",
+      "TenLop": "ATB201",
+      "DoiTuong": "Cuba",
+      "he_dao_tao": "1"
+    },
+    {
+      "Khoa": "CNTT",
+      "LopHocPhan": "Linux và phần mềm mã nguồn mở (thay thế)",
+      "TenLop": "CTL201",
+      "DoiTuong": "Lào",
+      "he_dao_tao": "1"
+    },
+    {
+      "Khoa": "CNTT",
+      "LopHocPhan": "Mạng máy tính Thực nghiệm",
+      "TenLop": "CTL201",
+      "DoiTuong": "Lào",
+      "he_dao_tao": "3"
+    },
+    {
+      "Khoa": "CNTT",
+      "LopHocPhan": "Phân tích, thiết kế hệ thống thông tin",
+      "TenLop": "ATB201",
+      "DoiTuong": "Cuba",
+      "he_dao_tao": "4"
+    },
+    {
+      "Khoa": "CNTT",
+      "LopHocPhan": "Pháp luật và đạo đức nghề nghiệp trong CNTT",
+      "TenLop": "CTL201",
+      "DoiTuong": "Lào",
+      "he_dao_tao": "3"
+    },
+    {
+      "Khoa": "CNTT",
+      "LopHocPhan": "Phát triển game trên Android (có thể thay thế)",
+      "TenLop": "C701",
+      "DoiTuong": "Đóng HP",
+      "he_dao_tao": "1"
+    },
+    {
+      "Khoa": "CNTT",
+      "LopHocPhan": "Phát triển game trên Android (có thể thay thế)",
+      "TenLop": "C702",
+      "DoiTuong": "Đóng HP",
+      "he_dao_tao": "1"
+    },
+    {
+      "Khoa": "CNTT",
+      "LopHocPhan": "Phát triển game trên Android (có thể thay thế)",
+      "TenLop": "C703",
+      "DoiTuong": "Đóng HP",
+      "he_dao_tao": "1"
+    },
+    {
+      "Khoa": "CNTT",
+      "LopHocPhan": "Phát triển phần mềm trong thẻ thông minh",
+      "TenLop": "C701",
+      "DoiTuong": "Đóng HP",
+      "he_dao_tao": "1"
+    },
+    {
+      "Khoa": "CNTT",
+      "LopHocPhan": "Phát triển phần mềm trong thẻ thông minh",
+      "TenLop": "C702",
+      "DoiTuong": "Đóng HP",
+      "he_dao_tao": "1"
+    },
+    {
+      "Khoa": "CNTT",
+      "LopHocPhan": "Phát triển phần mềm trong thẻ thông minh",
+      "TenLop": "C703",
+      "DoiTuong": "Đóng HP",
+      "he_dao_tao": "1"
+    },
+    {
+      "Khoa": "CNTT",
+      "LopHocPhan": "Quản trị mạng máy tính Thực nghiệm",
+      "TenLop": "CTL201",
+      "DoiTuong": "Lào",
+      "he_dao_tao": "3"
+    },
+    {
+      "Khoa": "CNTT",
+      "LopHocPhan": "Thực tập cơ sở",
+      "TenLop": "ATB201",
+      "DoiTuong": "Cuba",
+      "he_dao_tao": "4"
+    },
+    {
+      "Khoa": "CNTT",
+      "LopHocPhan": "Tin học đại cương",
+      "TenLop": "CTL201",
+      "DoiTuong": "Lào",
+      "he_dao_tao": "3"
+    },
+    {
+      "Khoa": "CNTT",
+      "LopHocPhan": "Tối ưu phần mềm di động",
+      "TenLop": "C701",
+      "DoiTuong": "Đóng HP",
+      "he_dao_tao": "1"
+    },
+    {
+      "Khoa": "CNTT",
+      "LopHocPhan": "Tối ưu phần mềm di động",
+      "TenLop": "C702",
+      "DoiTuong": "Đóng HP",
+      "he_dao_tao": "1"
+    },
+    {
+      "Khoa": "CNTT",
+      "LopHocPhan": "Tối ưu phần mềm di động",
+      "TenLop": "C703",
+      "DoiTuong": "Đóng HP",
+      "he_dao_tao": "1"
+    },
+    {
+      "Khoa": "CNTT",
+      "LopHocPhan": "Đồ án môn học 1. Thực tập về Phát triển phần mềm ứng dụng",
+      "TenLop": "CTL201",
+      "DoiTuong": "Lào",
+      "he_dao_tao": "3"
+    },
+    {
+      "Khoa": "ĐTVM",
+      "LopHocPhan": "Cơ sở thiết kế VLSI",
+      "TenLop": "D701.1",
+      "DoiTuong": "Đóng HP",
+      "he_dao_tao": "1"
+    },
+    {
+      "Khoa": "ĐTVM",
+      "LopHocPhan": "Cơ sở thiết kế VLSI",
+      "TenLop": "D701.2",
+      "DoiTuong": "Đóng HP",
+      "he_dao_tao": "1"
+    },
+    {
+      "Khoa": "ĐTVM",
+      "LopHocPhan": "Cơ sở thiết kế VLSI",
+      "TenLop": "D702.1",
+      "DoiTuong": "Đóng HP",
+      "he_dao_tao": "1"
+    },
+    {
+      "Khoa": "ĐTVM",
+      "LopHocPhan": "Cơ sở thiết kế VLSI_169",
+      "TenLop": "D701",
+      "DoiTuong": "Đóng HP",
+      "he_dao_tao": "1"
+    },
+    {
+      "Khoa": "ĐTVM",
+      "LopHocPhan": "Cơ sở thiết kế VLSI_1EF",
+      "TenLop": "D702",
+      "DoiTuong": "Đóng HP",
+      "he_dao_tao": "1"
+    },
+    {
+      "Khoa": "ĐTVM",
+      "LopHocPhan": "Hệ thống nhúng",
+      "TenLop": "D701.1",
+      "DoiTuong": "Đóng HP",
+      "he_dao_tao": "1"
+    },
+    {
+      "Khoa": "ĐTVM",
+      "LopHocPhan": "Hệ thống nhúng",
+      "TenLop": "D701.2",
+      "DoiTuong": "Đóng HP",
+      "he_dao_tao": "1"
+    },
+    {
+      "Khoa": "ĐTVM",
+      "LopHocPhan": "Hệ thống nhúng",
+      "TenLop": "D702.1",
+      "DoiTuong": "Đóng HP",
+      "he_dao_tao": "1"
+    },
+    {
+      "Khoa": "ĐTVM",
+      "LopHocPhan": "Hệ thống nhúng_155",
+      "TenLop": "D702",
+      "DoiTuong": "Đóng HP",
+      "he_dao_tao": "1"
+    },
+    {
+      "Khoa": "ĐTVM",
+      "LopHocPhan": "Hệ thống nhúng_16A",
+      "TenLop": "D701",
+      "DoiTuong": "Đóng HP",
+      "he_dao_tao": "1"
+    },
+    {
+      "Khoa": "ĐTVM",
+      "LopHocPhan": "Hệ thống viễn thông",
+      "TenLop": "D701",
+      "DoiTuong": "Đóng HP",
+      "he_dao_tao": "1"
+    },
+    {
+      "Khoa": "ĐTVM",
+      "LopHocPhan": "Hệ thống viễn thông",
+      "TenLop": "D702",
+      "DoiTuong": "Đóng HP",
+      "he_dao_tao": "1"
+    },
+    {
+      "Khoa": "ĐTVM",
+      "LopHocPhan": "Thiết bị ngoại vi và kỹ thuật ghép nối",
+      "TenLop": "D701",
+      "DoiTuong": "Đóng HP",
+      "he_dao_tao": "1"
+    },
+    {
+      "Khoa": "ĐTVM",
+      "LopHocPhan": "Thiết bị ngoại vi và kỹ thuật ghép nối",
+      "TenLop": "D702",
+      "DoiTuong": "Đóng HP",
+      "he_dao_tao": "1"
+    },
+    {
+      "Khoa": "ĐTVM",
+      "LopHocPhan": "Thiết kế hệ thống nhúng (ngành Kỹ thuật điện tử viễn thông)",
+      "TenLop": "D701",
+      "DoiTuong": "Đóng HP",
+      "he_dao_tao": "1"
+    },
+    {
+      "Khoa": "ĐTVM",
+      "LopHocPhan": "Thiết kế hệ thống nhúng (ngành Kỹ thuật điện tử viễn thông)",
+      "TenLop": "D701.1",
+      "DoiTuong": "Đóng HP",
+      "he_dao_tao": "1"
+    },
+    {
+      "Khoa": "ĐTVM",
+      "LopHocPhan": "Thiết kế hệ thống nhúng (ngành Kỹ thuật điện tử viễn thông)",
+      "TenLop": "D701.2",
+      "DoiTuong": "Đóng HP",
+      "he_dao_tao": "1"
+    },
+    {
+      "Khoa": "ĐTVM",
+      "LopHocPhan": "Thiết kế hệ thống nhúng (ngành Kỹ thuật điện tử viễn thông)",
+      "TenLop": "D702",
+      "DoiTuong": "Đóng HP",
+      "he_dao_tao": "1"
+    },
+    {
+      "Khoa": "ĐTVM",
+      "LopHocPhan": "Thiết kế hệ thống nhúng (ngành Kỹ thuật điện tử viễn thông)",
+      "TenLop": "D702.1",
+      "DoiTuong": "Đóng HP",
+      "he_dao_tao": "1"
+    },
+    {
+      "Khoa": "ĐTVM",
+      "LopHocPhan": "Thiết kế hệ thống nhúng (ngành Kỹ thuật điện tử viễn thông)",
+      "TenLop": "D702.2",
+      "DoiTuong": "Đóng HP",
+      "he_dao_tao": "1"
+    },
+    {
+      "Khoa": "ĐTVM",
+      "LopHocPhan": "Thực tập cơ sở 2",
+      "TenLop": "D701",
+      "DoiTuong": "Đóng HP",
+      "he_dao_tao": "1"
+    },
+    {
+      "Khoa": "ĐTVM",
+      "LopHocPhan": "Thực tập cơ sở 2",
+      "TenLop": "D702",
+      "DoiTuong": "Đóng HP",
+      "he_dao_tao": "1"
+    },
+    {
+      "Khoa": "ĐTVM",
+      "LopHocPhan": "Xử lý tín hiệu số",
+      "TenLop": "D701",
+      "DoiTuong": "Đóng HP",
+      "he_dao_tao": "1"
+    },
+    {
+      "Khoa": "ĐTVM",
+      "LopHocPhan": "Xử lý tín hiệu số",
+      "TenLop": "D702",
+      "DoiTuong": "Đóng HP",
+      "he_dao_tao": "1"
+    },
+    {
+      "Khoa": "ĐTVM",
+      "LopHocPhan": "Đồ án 2",
+      "TenLop": "D701",
+      "DoiTuong": "Đóng HP",
+      "he_dao_tao": "1"
+    },
+    {
+      "Khoa": "ĐTVM",
+      "LopHocPhan": "Đồ án 2",
+      "TenLop": "D702",
+      "DoiTuong": "Đóng HP",
+      "he_dao_tao": "1"
     }
   ]
 }
