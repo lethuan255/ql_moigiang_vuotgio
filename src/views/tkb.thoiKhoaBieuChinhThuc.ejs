@@ -220,10 +220,59 @@
         border-bottom-left-radius: 0 !important;
       }
 
-      /* cảnh báo khi thiếu dữ liệu */
+      /* cảnh báo khi thiếu dữ liệu hoặc giảng viên không đúng quy ước */
       .warning-row {
         background-color: #ffe6e6;
         color: #ff0000;
+      }
+
+      .ag-theme-alpine .ag-row.tkb-row-warning {
+        background-color: #fff3cd !important;
+      }
+
+      .ag-theme-alpine .ag-row.tkb-row-warning:hover {
+        background-color: #ffe69c !important;
+      }
+
+      .ag-theme-alpine .ag-row.tkb-row-error {
+        background-color: #f8d7da !important;
+      }
+
+      .ag-theme-alpine .ag-row.tkb-row-error:hover {
+        background-color: #f1aeb5 !important;
+      }
+
+      .tkb-lecturer-warning-cell {
+        font-weight: 700 !important;
+        color: #856404 !important;
+      }
+
+      .tkb-lecturer-invalid-cell {
+        font-weight: 700 !important;
+        color: #b02a37 !important;
+      }
+
+      .tkb-legend-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 0.8rem;
+        padding: 4px 10px;
+        border-radius: 999px;
+        border: 1px solid transparent;
+        font-weight: 500;
+      }
+
+      .tkb-legend-warning {
+        background-color: #fff3cd;
+        border-color: #ffecb5;
+        color: #664d03;
+      }
+
+      .tkb-legend-error {
+        background-color: #f8d7da;
+        border-color: #f5c2c7;
+        color: #842029;
       }
 
       /* nút xuất file dropdown */
@@ -449,16 +498,44 @@
             </div>
           </div>
 
-          <!-- Dòng tìm kiếm bên dưới bộ lọc -->
-          <div class="d-flex align-items-center gap-2 mt-3 pt-2 border-top">
-            <div class="input-group" style="max-width: 350px;">
-              <span class="input-group-text"><i class="bi bi-search"></i></span>
-              <input
-                type="text"
-                placeholder="Tìm kiếm theo Tên..."
-                class="form-control"
-                id="find-by-class-name"
-              />
+          <!-- Dòng tìm kiếm và lọc cảnh báo bên dưới bộ lọc -->
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-3 pt-2 border-top">
+            <div class="d-flex flex-wrap align-items-center gap-3">
+              <div class="input-group" style="max-width: 350px;">
+                <span class="input-group-text"><i class="bi bi-search"></i></span>
+                <input
+                  type="text"
+                  placeholder="Tìm kiếm theo Tên..."
+                  class="form-control"
+                  id="find-by-class-name"
+                />
+              </div>
+
+              <div class="form-check m-0">
+                <input
+                  class="form-check-input"
+                  type="checkbox"
+                  id="only-invalid-lecturer"
+                />
+                <label
+                  class="form-check-label fw-semibold"
+                  for="only-invalid-lecturer"
+                  style="font-size: 0.875rem; color: #842029; cursor: pointer;"
+                >
+                  Chỉ hiện lớp chưa tính tiết (sai quy ước GV)
+                </label>
+              </div>
+            </div>
+
+            <div class="d-flex flex-wrap align-items-center gap-2">
+              <span class="tkb-legend-pill tkb-legend-warning">
+                <i class="bi bi-exclamation-triangle-fill"></i>
+                Chưa có trong DS GVM/Cơ hữu hoặc thiếu (GVM)
+              </span>
+              <span class="tkb-legend-pill tkb-legend-error">
+                <i class="bi bi-x-circle-fill"></i>
+                Trống / ghi ≥ 2 tên / GV ngừng dạy
+              </span>
             </div>
           </div>
         </div>
@@ -491,6 +568,10 @@
             <div class="summary-box">
               <div class="label"><i class="bi bi-book text-primary me-2"></i> Tổng lớp học phần</div>
               <div class="value" id="totalCourses">0</div>
+            </div>
+            <div class="summary-box">
+              <div class="label"><i class="bi bi-exclamation-triangle text-danger me-2"></i> Lớp chưa tính tiết</div>
+              <div class="value text-danger" id="totalInvalidCourses">0</div>
             </div>
             <div class="summary-box">
               <div class="label"><i class="bi bi-calendar-check text-info me-2"></i> Tổng số tiết Lên lớp</div>
@@ -856,12 +937,16 @@
         const qcValues = [];
         const teachersSet = new Set();
         let totalCourses = 0;
+        let totalInvalidCourses = 0;
 
         if (gridApi) {
           // Tính tổng dựa trên lưới hiển thị (đã bao gồm filter search nếu có)
           gridApi.forEachNodeAfterFilter((node) => {
             if (node.data) {
               totalCourses++;
+              if (node.data.lecturer_valid === false) {
+                totalInvalidCourses++;
+              }
               totalLL += parseFloat(node.data.ll_total) || 0;
               qcValues.push(node.data.qc);
               const gv = (node.data.lecturer || "").trim();
@@ -870,6 +955,9 @@
           });
         } else if (renderData) {
           totalCourses = renderData.length;
+          totalInvalidCourses = renderData.filter(
+            (item) => item.lecturer_valid === false
+          ).length;
           totalLL = renderData.reduce((sum, item) => sum + (parseFloat(item.ll_total) || 0), 0);
           qcValues.push(...renderData.map((item) => item.qc));
           renderData.forEach(item => {
@@ -886,11 +974,13 @@
           }
           const totalTeachersEl = document.getElementById("totalTeachers");
           const totalCoursesEl = document.getElementById("totalCourses");
+          const totalInvalidCoursesEl = document.getElementById("totalInvalidCourses");
           const totalLLEl = document.getElementById("totalLL");
           const totalQCEl = document.getElementById("totalQC");
 
           if (totalTeachersEl) totalTeachersEl.textContent = teachersSet.size;
           if (totalCoursesEl) totalCoursesEl.textContent = totalCourses;
+          if (totalInvalidCoursesEl) totalInvalidCoursesEl.textContent = totalInvalidCourses;
           if (totalLLEl) totalLLEl.textContent = totalLL.toFixed(2);
           if (totalQCEl) totalQCEl.textContent = typeof qcDisplay !== "undefined" ? qcDisplay.sum(qcValues) : qcValues.reduce((s, v) => s + (parseFloat(v) || 0), 0).toFixed(2);
           summaryBox.style.display = "flex";
@@ -967,6 +1057,16 @@
           canEdit = true;
         }
 
+        const hiddenMetaFields = new Set([
+          "GhiChu",
+          "description",
+          "lecturer_valid",
+          "lecturer_status",
+          "lecturer_severity",
+          "lecturer_warning",
+          "lecturer_type",
+        ]);
+
         const columnDefs = [
           {
             headerName: "STT",
@@ -977,7 +1077,7 @@
             cellStyle: { fontWeight: "bold", textAlign: "center" },
           },
           ...Object.keys(renderData[0])
-            .filter((key) => key !== "GhiChu" && key !== "description")
+            .filter((key) => !hiddenMetaFields.has(key))
             .map((key) => ({
               field: key,
               headerName: headersMap[key]?.name || key,
@@ -1082,6 +1182,36 @@
         const khoaCol = columnDefs.find(col => col.field === "major");
 
         const heDaoTaoCol = columnDefs.find(col => col.field === "he_dao_tao");
+        const lecturerCol = columnDefs.find(col => col.field === "lecturer");
+
+        if (lecturerCol) {
+          lecturerCol.cellClassRules = {
+            "tkb-lecturer-warning-cell": (params) =>
+              params.data && params.data.lecturer_severity === "warning",
+            "tkb-lecturer-invalid-cell": (params) =>
+              params.data && params.data.lecturer_severity === "error",
+          };
+          lecturerCol.tooltipValueGetter = (params) =>
+            params.data && params.data.lecturer_warning
+              ? params.data.lecturer_warning
+              : "";
+          lecturerCol.cellRenderer = (params) => {
+            const rawVal = params.value ?? "";
+            const span = document.createElement("span");
+            const warning = params.data && params.data.lecturer_warning;
+            if (warning) {
+              span.title = warning;
+              const icon = document.createElement("i");
+              icon.className =
+                params.data.lecturer_severity === "error"
+                  ? "bi bi-x-circle-fill me-1"
+                  : "bi bi-exclamation-triangle-fill me-1";
+              span.appendChild(icon);
+            }
+            span.appendChild(document.createTextNode(String(rawVal)));
+            return span;
+          };
+        }
 
         if (khoaCol) {
           khoaCol.cellEditor = "agSelectCellEditor";
@@ -1165,7 +1295,11 @@
             if (response.ok) {
               const rowNode = gridOptions.api.getRowNode(id); // lúc đầu là id
               if (rowNode) {
-                rowNode.setData(updatedRow); // Cp nhật data của row
+                rowNode.setData(updatedRow); // Cập nhật data của row
+                gridOptions.api.redrawRows({ rowNodes: [rowNode] });
+                const idx = renderData.findIndex((r) => String(r.id) === String(id));
+                if (idx !== -1) renderData[idx] = updatedRow;
+                gridOptions.api.onFilterChanged();
                 calculateTotals(); // Cập nhật lại tổng
               } else {
                 console.error(
@@ -1215,6 +1349,22 @@
           getRowId: (params) => params.data.id, // Xác định dòng theo `id`
           columnDefs: columnDefs,
           rowData: renderData,
+          rowClassRules: {
+            "tkb-row-warning": (params) =>
+              params.data && params.data.lecturer_severity === "warning",
+            "tkb-row-error": (params) =>
+              params.data && params.data.lecturer_severity === "error",
+          },
+          tooltipShowDelay: 200,
+          isExternalFilterPresent: () => {
+            const cb = document.getElementById("only-invalid-lecturer");
+            return Boolean(cb && cb.checked);
+          },
+          doesExternalFilterPass: (node) => {
+            const cb = document.getElementById("only-invalid-lecturer");
+            if (!cb || !cb.checked) return true;
+            return Boolean(node.data && node.data.lecturer_valid === false);
+          },
           defaultColDef: {
             resizable: true,
             sortable: true,
@@ -1272,6 +1422,16 @@
                     } else {
                         getDataTable();
                     }
+                }
+            });
+        }
+
+        const onlyInvalidCb = document.getElementById("only-invalid-lecturer");
+        if (onlyInvalidCb && !onlyInvalidCb.dataset.listenerAttached) {
+            onlyInvalidCb.dataset.listenerAttached = "true";
+            onlyInvalidCb.addEventListener("change", () => {
+                if (gridApi) {
+                    gridApi.onFilterChanged();
                 }
             });
         }

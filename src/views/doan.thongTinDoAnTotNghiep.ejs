@@ -148,6 +148,51 @@
       content: "* ";
     }
 
+    /* Cảnh báo giảng viên hướng dẫn chưa có / chưa khớp hệ thống */
+    tr.doan-row-warning {
+      background-color: #fff8e1 !important;
+    }
+
+    tr.doan-row-warning td.doan-gv-default-warning {
+      background-color: #fff3cd !important;
+      color: #856404 !important;
+      font-weight: 600;
+    }
+
+    input.doan-input-warning {
+      background-color: #fff3cd !important;
+      border: 1.5px solid #e0a800 !important;
+      color: #664d03 !important;
+    }
+
+    input.doan-input-error {
+      background-color: #f8d7da !important;
+      border: 1.5px solid #dc3545 !important;
+      color: #842029 !important;
+    }
+
+    .doan-warning-badge {
+      display: inline-block;
+      margin-top: 4px;
+      padding: 2px 6px;
+      font-size: 11px;
+      border-radius: 4px;
+      background-color: #ffe69c;
+      color: #664d03;
+      font-weight: 600;
+    }
+
+    .doan-filter-warning-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      padding: 0 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #856404;
+    }
+
   </style>
   <style>
     /* Tùy chỉnh danh sách gợi ý */
@@ -331,6 +376,11 @@
             class="form-control m-2 search"
             style="width: 18%"
           />
+
+          <label class="doan-filter-warning-wrap m-2" for="filterOnlyMissingGV" style="cursor: pointer;">
+            <input type="checkbox" id="filterOnlyMissingGV" />
+            <span>Chỉ hiện dòng chưa khớp GV (<span id="missingGvCount">0</span>)</span>
+          </label>
 
           <div class="date-all-container" style="display: none; width: 100%">
             <div class="input-group my-2 mx-1" style="width: 40%" id="batdau">
@@ -650,6 +700,13 @@
               JSON.stringify(infoGiangVien.data.duplicateGV)
             );
 
+            // Cập nhật biến toàn cục mới nhất cho autocomplete & kiểm tra cảnh báo GV
+            allGV = infoGiangVien.data.allGV || [];
+            duplicateGV = infoGiangVien.data.duplicateGV || [];
+            suggestions = allGV.map(
+              (item) => `${item.HoTen} - ${item.BienChe} - ${item.CCCD}`
+            );
+
             renderTable(globalData); // Gọi hàm renderTable sau khi đã có đủ dữ liệu
           } catch (error) {
             console.error("Đã có lỗi xảy ra:", error);
@@ -757,6 +814,133 @@
         });
       };
 
+      // Kiểm tra giá trị GVHD 1 / GVHD 2 có tồn tại trong danh sách allGV (gvmoi + nhanvien) hay không
+      function normalizeDoAnName(str) {
+        if (!str) return "";
+        return String(str)
+          .normalize("NFC")
+          .replace(/[\u200B-\u200D\uFEFF]/g, "")
+          .replace(/\s+/g, " ")
+          .trim();
+      }
+
+      function validateDoAnLecturerInput(rawVal, allowKhong) {
+        const val = normalizeDoAnName(rawVal);
+        if (!val) {
+          return {
+            valid: false,
+            severity: "warning",
+            reason: allowKhong
+              ? "Chưa có thông tin GVHD 2 (nhập tên GV hoặc 'không')"
+              : "GVHD 1 chưa có trong hệ thống (GVM/Cơ hữu) hoặc chưa được chọn",
+          };
+        }
+
+        if (allowKhong && val.toLowerCase() === "không") {
+          return { valid: true, severity: "ok", reason: "" };
+        }
+
+        const currentAllGV =
+          Array.isArray(allGV) && allGV.length > 0
+            ? allGV
+            : JSON.parse(localStorage.getItem("allGV")) || [];
+
+        if (val.includes("-")) {
+          const parts = val.split("-").map((p) => normalizeDoAnName(p));
+          const [ten, bienChe, cccd] = parts;
+          const matched = currentAllGV.some(
+            (gv) =>
+              normalizeDoAnName(gv.HoTen).toLowerCase() === (ten || "").toLowerCase() &&
+              normalizeDoAnName(gv.BienChe).toLowerCase() === (bienChe || "").toLowerCase() &&
+              normalizeDoAnName(gv.CCCD) === (cccd || "")
+          );
+          if (matched) return { valid: true, severity: "ok", reason: "" };
+        } else {
+          const matched = currentAllGV.some(
+            (gv) =>
+              normalizeDoAnName(gv.HoTen).toLowerCase() === val.toLowerCase()
+          );
+          if (matched) return { valid: true, severity: "ok", reason: "" };
+        }
+
+        return {
+          valid: false,
+          severity: "error",
+          reason: `Giảng viên "${val}" chưa có trong danh sách GVM / Cơ hữu đang giảng dạy`,
+        };
+      }
+
+      function updateDoAnRowWarning(tableRow) {
+        if (!tableRow) return;
+        const defaultTd = tableRow.querySelector("td:nth-child(8)");
+        const gv1Input = tableRow.querySelector("input[name='GV1']");
+        const gv2Input = tableRow.querySelector("input[name='GV2']");
+
+        if (!gv1Input || !gv2Input) return;
+
+        const check1 = validateDoAnLecturerInput(gv1Input.value, false);
+        const check2 = validateDoAnLecturerInput(gv2Input.value, true);
+
+        // Reset trạng thái cũ
+        gv1Input.classList.remove("doan-input-warning", "doan-input-error");
+        gv2Input.classList.remove("doan-input-warning", "doan-input-error");
+        gv1Input.removeAttribute("title");
+        gv2Input.removeAttribute("title");
+
+        if (!check1.valid) {
+          gv1Input.classList.add(
+            check1.severity === "error" ? "doan-input-error" : "doan-input-warning"
+          );
+          gv1Input.title = check1.reason;
+        }
+
+        if (!check2.valid) {
+          gv2Input.classList.add(
+            check2.severity === "error" ? "doan-input-error" : "doan-input-warning"
+          );
+          gv2Input.title = check2.reason;
+        }
+
+        const hasWarning = !check1.valid || !check2.valid;
+        tableRow.setAttribute("data-missing-gv", hasWarning ? "1" : "0");
+        tableRow.classList.toggle("doan-row-warning", hasWarning);
+
+        if (defaultTd) {
+          defaultTd.classList.toggle("doan-gv-default-warning", hasWarning);
+          const oldBadge = defaultTd.querySelector(".doan-warning-badge");
+          if (oldBadge) oldBadge.remove();
+
+          if (hasWarning) {
+            const reasons = [];
+            if (!check1.valid) reasons.push(check1.reason);
+            if (!check2.valid) reasons.push(check2.reason);
+            const tooltip = reasons.join(" | ");
+            defaultTd.title = tooltip;
+
+            const badge = document.createElement("div");
+            badge.className = "doan-warning-badge";
+            badge.title = tooltip;
+            badge.textContent = !check1.valid
+              ? "⚠ GVHD 1 chưa có trong hệ thống"
+              : "⚠ GVHD 2 chưa khớp hệ thống";
+            defaultTd.appendChild(badge);
+          } else {
+            defaultTd.removeAttribute("title");
+          }
+        }
+
+        updateMissingGvCounter();
+      }
+
+      function updateMissingGvCounter() {
+        const countEl = document.getElementById("missingGvCount");
+        if (!countEl) return;
+        const missingRows = document.querySelectorAll(
+          "#tableBody tr[data-missing-gv='1']"
+        ).length;
+        countEl.textContent = missingRows;
+      }
+
       // Hàm lọc thông tin trong bảng
       function filterTable() {
         const nameFilter = document
@@ -771,6 +955,9 @@
         const gvFilter = document
           .getElementById("filterNameGV")
           .value.toLowerCase();
+        const onlyMissingGV = Boolean(
+          document.getElementById("filterOnlyMissingGV")?.checked
+        );
 
         const tableRows = document.querySelectorAll("#tableBody tr");
 
@@ -778,6 +965,7 @@
           const nameCell = row.querySelector("td:nth-child(2)"); // Cột tên sinh viên
           const maSVCell = row.querySelector("td:nth-child(3)"); // Cột mã SV
           const classCell = row.querySelector("td:nth-child(7)"); // Cột tên đề tài
+          const gvDefaultCell = row.querySelector("td:nth-child(8)"); // GVHD gốc
           const gvCell1 = row.querySelector("td:nth-child(9)"); // GVHD 1
           const gvCell2 = row.querySelector("td:nth-child(10)"); // GVHD 2
           
@@ -787,6 +975,7 @@
           const name = nameCell ? nameCell.textContent.toLowerCase() : "";
           const maSV = maSVCell ? maSVCell.textContent.toLowerCase() : "";
           const className = classCell ? classCell.textContent.toLowerCase() : "";
+          const gvDefault = gvDefaultCell ? gvDefaultCell.textContent.toLowerCase() : "";
           const gv1 = gvInput1 ? gvInput1.value.toLowerCase() : "";
           const gv2 = gvInput2 ? gvInput2.value.toLowerCase() : "";
 
@@ -794,10 +983,15 @@
           const matchesName = name.includes(nameFilter);
           const matchesMaSV = maSV.includes(maSVFilter);
           const matchesClass = className.includes(classFilter);
-          const matchesGV = gv1.includes(gvFilter) || gv2.includes(gvFilter);
+          const matchesGV =
+            gv1.includes(gvFilter) ||
+            gv2.includes(gvFilter) ||
+            gvDefault.includes(gvFilter);
+          const matchesMissing =
+            !onlyMissingGV || row.getAttribute("data-missing-gv") === "1";
 
           // Hiện hoặc ẩn hàng dựa trên điều kiện lọc
-          if (matchesName && matchesMaSV && matchesClass && matchesGV) {
+          if (matchesName && matchesMaSV && matchesClass && matchesGV && matchesMissing) {
             row.style.display = ""; // Hiện hàng nếu tất cả các điều kiện đều khớp
           } else {
             row.style.display = "none"; // Ẩn hàng nếu không khớp
@@ -818,6 +1012,9 @@
       document
         .getElementById("filterNameGV")
         .addEventListener("input", filterTable);
+      document
+        .getElementById("filterOnlyMissingGV")
+        .addEventListener("change", filterTable);
 
       // Hàm format lại Ngày phù hợp với múi giờ
       // Hàm chuyển định dạng chuỗi từ ISO sang định dạng YYYY-MM-DD
@@ -939,9 +1136,6 @@
           giaoVienHuongDan1Td.appendChild(giaoVienHuongDan1Input);
           tableRow.appendChild(giaoVienHuongDan1Td);
 
-          giaoVienHuongDan1Td.appendChild(giaoVienHuongDan1Input);
-          tableRow.appendChild(giaoVienHuongDan1Td);
-
           // Giảng viên hướng dẫn 2
 
           const giaoVienHuongDan2Td = document.createElement("td");
@@ -959,8 +1153,18 @@
           giaoVienHuongDan2Td.appendChild(giaoVienHuongDan2Input);
           tableRow.appendChild(giaoVienHuongDan2Td);
 
-          giaoVienHuongDan2Td.appendChild(giaoVienHuongDan2Input);
-          tableRow.appendChild(giaoVienHuongDan2Td);
+          giaoVienHuongDan1Input.addEventListener("input", () =>
+            updateDoAnRowWarning(tableRow)
+          );
+          giaoVienHuongDan1Input.addEventListener("change", () =>
+            updateDoAnRowWarning(tableRow)
+          );
+          giaoVienHuongDan2Input.addEventListener("input", () =>
+            updateDoAnRowWarning(tableRow)
+          );
+          giaoVienHuongDan2Input.addEventListener("change", () =>
+            updateDoAnRowWarning(tableRow)
+          );
 
           // Gọi autocomplete ngay sau khi tạo input
           showSuggestionsGiangVien(
@@ -1202,7 +1406,11 @@
 
           // Thêm hàng vào body của bảng
           tableBody.appendChild(tableRow);
+          updateDoAnRowWarning(tableRow);
         });
+
+        updateMissingGvCounter();
+        filterTable();
 
         // Thêm để chuyển kiểu dữ liệu ngày thành text khi double click vào
         addDoubleClickEvents();
@@ -1718,11 +1926,13 @@
 
             if (lecturerFound) {
               if (position == 1) {
-                document.getElementById(`GiangVien1-${stt}`).value =
-                  ui.item.value;
+                const inputEl = document.getElementById(`GiangVien1-${stt}`);
+                inputEl.value = ui.item.value;
+                updateDoAnRowWarning(inputEl.closest("tr"));
               } else {
-                document.getElementById(`GiangVien2-${stt}`).value =
-                  ui.item.value;
+                const inputEl = document.getElementById(`GiangVien2-${stt}`);
+                inputEl.value = ui.item.value;
+                updateDoAnRowWarning(inputEl.closest("tr"));
               }
             }
 

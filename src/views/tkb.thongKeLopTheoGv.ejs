@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Học Viện Kỹ Thuật Mật Mã - Thống kê lớp theo giảng viên (TKB)</title>
+    <link rel="stylesheet" href="/css/table.css" />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/css/bootstrap.min.css"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css"
+    />
+    <link rel="stylesheet" href="/css/styles.css" />
+    <link rel="stylesheet" href="/css/gvmList.css" />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css"
+    />
+
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+      }
+
+      .teacher-group {
+        border-top: 2px solid black;
+        border-collapse: separate;
+        margin-bottom: 10px;
+      }
+
+      .teacher-group td,
+      .teacher-group th {
+        padding: 8px;
+        text-align: left;
+        border: 2px solid black;
+      }
+
+      .class-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-bottom: 20px;
+        table-layout: auto;
+      }
+
+      .class-table th,
+      .class-table td {
+        border: 1px solid #ddd;
+        padding: 8px;
+        text-align: left;
+        white-space: normal;
+        word-wrap: break-word;
+        min-width: 50px;
+      }
+
+      .class-table th {
+        background-color: #007bff;
+        color: white;
+        font-weight: bold;
+      }
+
+      .class-table tbody tr:nth-child(even) {
+        background-color: #f2f2f2;
+      }
+
+      .class-table tbody tr:hover {
+        background-color: #ddd;
+      }
+
+      .action-button {
+        background-color: #4caf50;
+        color: white;
+        padding: 5px 10px;
+        border: none;
+        cursor: pointer;
+        border-radius: 5px;
+      }
+
+      .action-button:hover {
+        background-color: #45a049;
+      }
+
+      .total-label {
+        margin-left: auto;
+        margin-right: 0;
+        font-family: Arial, sans-serif;
+        font-size: 16px;
+        background-color: #f4f4f4;
+        padding: 10px;
+        border-radius: 8px;
+        width: fit-content;
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        display: block;
+      }
+
+      .total-label label {
+        font-weight: bold;
+        margin-right: 8px;
+        padding: 5px 10px;
+        border: 1px solid #ccc;
+        border-radius: 4px;
+        background-color: #007bff;
+        color: #fff;
+      }
+
+      .total-label label span {
+        font-weight: bold;
+        color: #fff;
+      }
+
+      .alert-sotiet {
+        background-color: #ffcccc !important;
+        color: #333;
+      }
+
+      th.sortable {
+        position: relative;
+        cursor: pointer;
+        user-select: none;
+      }
+
+      th.sortable:hover {
+        background-color: #0069d9;
+      }
+
+      .sort-icon {
+        margin-left: 5px;
+        font-size: 0.85em;
+      }
+
+      .tkb-tabs {
+        border-bottom: 2px solid #dee2e6;
+        margin-top: 14px;
+        margin-bottom: 12px;
+      }
+
+      .tkb-tabs .nav-link {
+        font-weight: 600;
+        color: #495057;
+        border: 1px solid transparent;
+        border-top-left-radius: 6px;
+        border-top-right-radius: 6px;
+        padding: 8px 18px;
+        cursor: pointer;
+      }
+
+      .tkb-tabs .nav-link.active {
+        color: #0d6efd;
+        background-color: #fff;
+        border-color: #dee2e6 #dee2e6 #fff;
+        border-top: 3px solid #0d6efd;
+      }
+
+      .tab-count-badge {
+        display: inline-block;
+        margin-left: 6px;
+        padding: 2px 7px;
+        font-size: 12px;
+        font-weight: 600;
+        border-radius: 10px;
+        background-color: #e9ecef;
+        color: #495057;
+      }
+
+      .tkb-tabs .nav-link.active .tab-count-badge {
+        background-color: #0d6efd;
+        color: #fff;
+      }
+
+      .invalid-tkb-alert {
+        background-color: #fff3cd;
+        border: 1px solid #ffecb5;
+        color: #664d03;
+        padding: 8px 14px;
+        border-radius: 6px;
+        margin-bottom: 10px;
+        font-size: 14px;
+        display: none;
+      }
+
+      .invalid-tkb-alert a {
+        font-weight: 600;
+        color: #997404;
+        text-decoration: underline;
+      }
+
+      .empty-table-row td {
+        text-align: center !important;
+        color: #6c757d;
+        font-style: italic;
+        padding: 20px !important;
+      }
+    </style>
+  </head>
+
+  <body>
+    <!-- Phần header -->
+    <%- include('header') %>
+
+    <div class="container-fluid m-4 box">
+      <div class="d-flex justify-content-center">
+        <div class="gvmList" style="width: 100%">
+          <div class="m-3">
+            <div>
+              <h1>THỐNG KÊ CÁC LỚP THEO GIẢNG VIÊN (THỜI KHÓA BIỂU)</h1>
+
+              <div class="header-actions" style="height: 45px">
+                <input
+                  type="text"
+                  placeholder="Tìm kiếm theo Tên..."
+                  class="search"
+                  id="searchInput"
+                  onkeyup="applySearchFilter()"
+                />
+
+                <div class="loc d-flex">
+                  <select class="selectop mx-1" id="combobox-dot">
+                    <option value="">Đợt</option>
+                  </select>
+
+                  <select class="selectop mx-1" id="combobox-ki">
+                    <option value="ALL">Kì 1 + Kì 2</option>
+                  </select>
+
+                  <select class="selectop mx-1" id="NamHoc">
+                    <option value="">Năm học</option>
+                  </select>
+
+                  <select class="selectop mx-1" id="departmentFilter">
+                    <option value="">Chọn khoa</option>
+                  </select>
+
+                  <select
+                    id="he_dao_tao"
+                    name="he_dao_tao"
+                    class="w-200px mx-2 selectop"
+                  ></select>
+
+                  <button
+                    class="btn text-nowrap mx-2"
+                    id="render"
+                    style="height: 45px"
+                    onclick="filterTable()"
+                  >
+                    Hiển thị
+                  </button>
+                </div>
+              </div>
+
+              <!-- 2 Tab: Giảng viên mời & Giảng viên cơ hữu -->
+              <ul class="nav nav-tabs tkb-tabs" id="lecturerTypeTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                  <button
+                    class="nav-link active"
+                    id="tab-btn-gvm"
+                    type="button"
+                    onclick="switchTab('GVM')"
+                  >
+                    <i class="bi bi-person-badge me-1"></i>Giảng viên mời
+                    <span class="tab-count-badge" id="badge-gvm">0</span>
+                  </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                  <button
+                    class="nav-link"
+                    id="tab-btn-cohuu"
+                    type="button"
+                    onclick="switchTab('CO_HUU')"
+                  >
+                    <i class="bi bi-people-fill me-1"></i>Giảng viên cơ hữu
+                    <span class="tab-count-badge" id="badge-cohuu">0</span>
+                  </button>
+                </li>
+              </ul>
+
+              <div id="invalidWarningBanner" class="invalid-tkb-alert"></div>
+              <div
+                id="limitInfo"
+                class="mb-2"
+                style="font-weight: bold; color: #007bff; display: none"
+              ></div>
+
+              <table class="class-table" id="classTable">
+                <thead id="table-head"></thead>
+                <tbody class="teacher-group" id="data-table-body">
+                  <tr class="empty-table-row">
+                    <td colspan="15">
+                      Chọn bộ lọc và nhấn <strong>Hiển thị</strong> để xem thống kê lớp theo Thời khóa biểu.
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+
+              <div class="total-label">
+                <label>
+                  Tổng số tiết Quy Chuẩn:
+                  <span class="value" id="totalQC">0.00</span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+      const MaPhongBan = localStorage.getItem("MaPhongBan") || "";
+      const isKhoa = localStorage.getItem("isKhoa");
+
+      let activeTab = "GVM"; // "GVM" | "CO_HUU"
+      let sortDirection = "desc"; // "desc" | "asc"
+      let statsState = {
+        gvm: [],
+        coHuu: [],
+        dinhMuc: { normal: 280, nghiHuu: 560, coHuuBase: 300 },
+        summary: { gvmCount: 0, coHuuCount: 0, invalidPeriodCount: 0 },
+        hasLoaded: false,
+      };
+
+      function escapeHtml(value) {
+        if (value === null || value === undefined) return "";
+        return String(value)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function formatDate(dateStr) {
+        if (!dateStr) return "N/A";
+        const date = new Date(dateStr);
+        if (isNaN(date.getTime())) return "N/A";
+        const day = String(date.getDate()).padStart(2, "0");
+        const month = String(date.getMonth() + 1).padStart(2, "0");
+        const year = date.getFullYear();
+        return `${day}/${month}/${year}`;
+      }
+
+      function formatNumber(val) {
+        const num = Number(val);
+        if (!Number.isFinite(num)) return "0.00";
+        return num.toFixed(2);
+      }
+
+      function canSelectAllDepartments() {
+        if (String(isKhoa) === "1") return false;
+        return (
+          MaPhongBan.includes(APP_DEPARTMENTS.daoTao) ||
+          MaPhongBan.includes(APP_DEPARTMENTS.vanPhong) ||
+          MaPhongBan.includes(APP_DEPARTMENTS.banGiamDoc)
+        );
+      }
+
+      document.addEventListener("DOMContentLoaded", () => {
+        const departmentFilter = document.getElementById("departmentFilter");
+        if (!canSelectAllDepartments()) {
+          departmentFilter.style.display = "none";
+        }
+
+        loadHeMoiGiangToSelect();
+        renderTableHeader();
+      });
+
+      async function loadHeMoiGiangToSelect() {
+        try {
+          const res = await fetch("/api/gvm/v1/he-moi-giang");
+          const json = await res.json();
+          if (!json.success) return;
+
+          const select = document.getElementById("he_dao_tao");
+          if (!select) return;
+
+          select.innerHTML = "";
+          const allOption = document.createElement("option");
+          allOption.value = "0";
+          allOption.textContent = "Tất cả hệ";
+          select.appendChild(allOption);
+
+          (json.data || []).forEach((item) => {
+            const option = document.createElement("option");
+            option.value = item.id;
+            option.textContent = item.he_dao_tao;
+            select.appendChild(option);
+          });
+        } catch (err) {
+          console.error("Lỗi load hệ đào tạo:", err);
+        }
+      }
+
+      function renderTableHeader() {
+        const thead = document.getElementById("table-head");
+        const sortArrow = sortDirection === "asc" ? "&#9650;" : "&#9660;";
+
+        if (activeTab === "GVM") {
+          thead.innerHTML = `
+            <tr>
+              <th>STT</th>
+              <th>Giảng viên</th>
+              <th>Môn học</th>
+              <th>Tên lớp</th>
+              <th>Số tín chỉ</th>
+              <th>Đợt</th>
+              <th>Kỳ</th>
+              <th>Năm</th>
+              <th>Ngày bắt đầu</th>
+              <th>Ngày kết thúc</th>
+              <th>Số tiết</th>
+              <th>Tổng số tiết</th>
+              <th class="sortable" onclick="toggleSortYearly()">
+                Tổng số tiết cả năm <span class="sort-icon">${sortArrow}</span>
+              </th>
+              <th>Khoa</th>
+              <th>Chi tiết giảng viên mời</th>
+            </tr>
+          `;
+        } else {
+          thead.innerHTML = `
+            <tr>
+              <th>STT</th>
+              <th>Giảng viên</th>
+              <th>Môn học</th>
+              <th>Tên lớp</th>
+              <th>Số tín chỉ</th>
+              <th>Đợt</th>
+              <th>Kỳ</th>
+              <th>Năm</th>
+              <th>Ngày bắt đầu</th>
+              <th>Ngày kết thúc</th>
+              <th>Số tiết</th>
+              <th>Tổng số tiết</th>
+              <th class="sortable" onclick="toggleSortYearly()">
+                Tổng số tiết cả năm <span class="sort-icon">${sortArrow}</span>
+              </th>
+              <th>Định mức (tiết)</th>
+              <th>Khoa</th>
+            </tr>
+          `;
+        }
+      }
+
+      function switchTab(tabType) {
+        if (activeTab === tabType) return;
+        activeTab = tabType;
+
+        document
+          .getElementById("tab-btn-gvm")
+          .classList.toggle("active", activeTab === "GVM");
+        document
+          .getElementById("tab-btn-cohuu")
+          .classList.toggle("active", activeTab === "CO_HUU");
+
+        renderTableHeader();
+        if (statsState.hasLoaded) {
+          renderActiveTab();
+        } else {
+          const tbody = document.getElementById("data-table-body");
+          tbody.innerHTML = `
+            <tr class="empty-table-row">
+              <td colspan="15">
+                Chọn bộ lọc và nhấn <strong>Hiển thị</strong> để xem thống kê lớp theo Thời khóa biểu.
+              </td>
+            </tr>
+          `;
+        }
+      }
+
+      function toggleSortYearly() {
+        sortDirection = sortDirection === "desc" ? "asc" : "desc";
+        renderTableHeader();
+        if (statsState.hasLoaded) {
+          renderActiveTab();
+        }
+      }
+
+      async function filterTable() {
+        const dot = document.getElementById("combobox-dot").value;
+        const ki = document.getElementById("combobox-ki").value;
+        const nam = document.getElementById("NamHoc").value;
+        let department = document
+          .getElementById("departmentFilter")
+          .value.trim();
+        const he_dao_tao = document.getElementById("he_dao_tao").value;
+
+        if (String(isKhoa) === "1") {
+          department = MaPhongBan;
+        } else if (!department) {
+          department = "ALL";
+        }
+
+        const tbody = document.getElementById("data-table-body");
+        tbody.innerHTML = `
+          <tr class="empty-table-row">
+            <td colspan="15">Đang tải dữ liệu...</td>
+          </tr>
+        `;
+
+        try {
+          const response = await fetch("/api/v1/tkb/thong-ke-giang-vien", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ dot, ki, nam, department, he_dao_tao }),
+          });
+
+          if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+          }
+
+          const result = await response.json();
+          statsState = {
+            gvm: Array.isArray(result.gvm) ? result.gvm : [],
+            coHuu: Array.isArray(result.coHuu) ? result.coHuu : [],
+            dinhMuc: result.dinhMuc || {
+              normal: 280,
+              nghiHuu: 560,
+              coHuuBase: 300,
+            },
+            summary: result.summary || {
+              gvmCount: 0,
+              coHuuCount: 0,
+              invalidPeriodCount: 0,
+            },
+            hasLoaded: true,
+          };
+
+          document.getElementById("badge-gvm").textContent =
+            statsState.gvm.length;
+          document.getElementById("badge-cohuu").textContent =
+            statsState.coHuu.length;
+
+          updateInvalidBanner();
+          renderTableHeader();
+          renderActiveTab();
+        } catch (error) {
+          console.error("Error fetching TKB stats:", error);
+          tbody.innerHTML = `
+            <tr class="empty-table-row">
+              <td colspan="15" style="color: #dc3545;">
+                Không thể tải dữ liệu thống kê TKB. Vui lòng thử lại.
+              </td>
+            </tr>
+          `;
+        }
+      }
+
+      function updateInvalidBanner() {
+        const banner = document.getElementById("invalidWarningBanner");
+        const invalidCount = Number(statsState.summary?.invalidPeriodCount || 0);
+        if (invalidCount > 0) {
+          banner.innerHTML = `
+            <i class="bi bi-exclamation-triangle-fill me-1"></i>
+            Có <strong>${invalidCount}</strong> lớp học phần trong kỳ lọc chưa được tính tiết do chưa đúng quy ước tên giảng viên (trống, ghi từ 2 tên trở lên, thiếu <code>(GVM)</code> hoặc chưa có trong danh sách hệ thống).
+            <a href="/getTKBChinhThucSite" class="ms-1">Kiểm tra tại Thời khóa biểu chính thức &rarr;</a>
+          `;
+          banner.style.display = "block";
+        } else {
+          banner.style.display = "none";
+        }
+      }
+
+      function updateLimitInfo() {
+        const limitInfoDiv = document.getElementById("limitInfo");
+        const dm = statsState.dinhMuc;
+
+        if (activeTab === "GVM") {
+          limitInfoDiv.textContent = `Định mức tiết dạy GVM: ${dm.normal} tiết (Giảng viên chưa nghỉ hưu), ${dm.nghiHuu} tiết (Giảng viên đã nghỉ hưu) — Tính theo tổng số tiết cả năm trên TKB`;
+          limitInfoDiv.style.display = "block";
+        } else {
+          limitInfoDiv.textContent = `Định mức tham chiếu GV cơ hữu: ${dm.coHuuBase} × (100 - % miễn giảm) / 100 tiết/năm — Bôi đỏ các giảng viên vượt định mức cơ hữu trên TKB`;
+          limitInfoDiv.style.display = "block";
+        }
+      }
+
+      function renderActiveTab() {
+        updateLimitInfo();
+
+        const rawGroups =
+          activeTab === "GVM" ? statsState.gvm : statsState.coHuu;
+
+        const searchTerm = (
+          document.getElementById("searchInput").value || ""
+        )
+          .normalize("NFC")
+          .trim()
+          .toLowerCase();
+
+        let filteredGroups = rawGroups.filter((group) => {
+          if (!searchTerm) return true;
+          if (group.giangVien.toLowerCase().includes(searchTerm)) return true;
+          if ((group.maPhongBan || "").toLowerCase().includes(searchTerm))
+            return true;
+          return group.courses.some(
+            (c) =>
+              (c.TenHocPhan || "").toLowerCase().includes(searchTerm) ||
+              (c.Lop || "").toLowerCase().includes(searchTerm) ||
+              (c.Khoa || "").toLowerCase().includes(searchTerm)
+          );
+        });
+
+        filteredGroups = [...filteredGroups].sort((a, b) => {
+          const diff =
+            sortDirection === "asc"
+              ? a.tongSoTietCaNam - b.tongSoTietCaNam
+              : b.tongSoTietCaNam - a.tongSoTietCaNam;
+          if (diff !== 0) return diff;
+          return a.giangVien.localeCompare(b.giangVien, "vi");
+        });
+
+        const tableBody = document.getElementById("data-table-body");
+        if (filteredGroups.length === 0) {
+          tableBody.innerHTML = `
+            <tr class="empty-table-row">
+              <td colspan="15">Không có dữ liệu phù hợp với bộ lọc hiện tại.</td>
+            </tr>
+          `;
+          document.getElementById("totalQC").textContent = "0.00";
+          return;
+        }
+
+        const allVisibleQcValues = [];
+        const rowsHtml = [];
+
+        filteredGroups.forEach((group, groupIndex) => {
+          const courses = group.courses || [];
+          if (courses.length === 0) return;
+
+          const rowspan = courses.length;
+          const isOverLimit =
+            Number(group.tongSoTietCaNam) > Number(group.dinhMuc);
+          const rowAlertClass = isOverLimit ? "alert-sotiet" : "";
+
+          courses.forEach((course, courseIdx) => {
+            allVisibleQcValues.push(course.SoTiet);
+
+            const isFirst = courseIdx === 0;
+            const trClasses = [];
+            if (isFirst) trClasses.push("teacher-group");
+            if (rowAlertClass) trClasses.push(rowAlertClass);
+
+            let firstColsHtml = "";
+            if (isFirst) {
+              let lecturerMetaHtml = "";
+              if (activeTab === "GVM") {
+                const duyetBadge =
+                  Number(group.hoc_vien_duyet) === 0
+                    ? `<div title="Chưa được duyệt bởi học viện" style="font-size: 12px; margin-top: 3px; color: #8a4fff; font-weight: 600;">⏳ Chưa duyệt</div>`
+                    : "";
+                const nghiHuuBadge =
+                  Number(group.isNghiHuu) === 1
+                    ? `<div title="Giảng viên đã nghỉ hưu" style="font-size: 12px; margin-top: 3px; color: #ff4a4a; font-weight: 600;">🏖️ Đã nghỉ hưu</div>`
+                    : "";
+                lecturerMetaHtml = `
+                  ${escapeHtml(group.giangVien)}<br>(GVM ${escapeHtml(group.maPhongBan)})
+                  ${duyetBadge}
+                  ${nghiHuuBadge}
+                `;
+              } else {
+                const mienGiamBadge =
+                  Number(group.phanTramMienGiam) > 0
+                    ? `<div style="font-size: 12px; margin-top: 3px; color: #0d6efd; font-weight: 600;">Miễn giảm ${escapeHtml(group.phanTramMienGiam)}%</div>`
+                    : "";
+                lecturerMetaHtml = `
+                  ${escapeHtml(group.giangVien)}<br>(Cơ hữu ${escapeHtml(group.maPhongBan)})
+                  ${mienGiamBadge}
+                `;
+              }
+
+              firstColsHtml = `
+                <td rowspan="${rowspan}">${groupIndex + 1}</td>
+                <td rowspan="${rowspan}">${lecturerMetaHtml}</td>
+              `;
+            }
+
+            const courseColsHtml = `
+              <td>${escapeHtml(course.TenHocPhan)}</td>
+              <td>${escapeHtml(course.Lop)}</td>
+              <td>${escapeHtml(course.SoTinChi)}</td>
+              <td>${escapeHtml(course.Dot)}</td>
+              <td>${escapeHtml(course.KiHoc)}</td>
+              <td>${escapeHtml(course.NamHoc)}</td>
+              <td>${formatDate(course.NgayBatDau)}</td>
+              <td>${formatDate(course.NgayKetThuc)}</td>
+              <td>${formatNumber(course.SoTiet)}</td>
+            `;
+
+            let trailingColsHtml = "";
+            if (activeTab === "GVM") {
+              if (isFirst) {
+                const viewIndex = parseInt(group.id_Gvm, 10) - 1;
+                trailingColsHtml = `
+                  <td rowspan="${rowspan}">${formatNumber(group.tongSoTiet)}</td>
+                  <td rowspan="${rowspan}">${formatNumber(group.tongSoTietCaNam)}</td>
+                  <td>${escapeHtml(course.Khoa)}</td>
+                  <td rowspan="${rowspan}">
+                    <button class="action-button view" title="Xem chi tiết giảng viên mời" onclick="viewGvmDetail('${viewIndex}')">👁️</button>
+                  </td>
+                `;
+              } else {
+                trailingColsHtml = `<td>${escapeHtml(course.Khoa)}</td>`;
+              }
+            } else {
+              if (isFirst) {
+                trailingColsHtml = `
+                  <td rowspan="${rowspan}">${formatNumber(group.tongSoTiet)}</td>
+                  <td rowspan="${rowspan}">${formatNumber(group.tongSoTietCaNam)}</td>
+                  <td rowspan="${rowspan}">${formatNumber(group.dinhMuc)}</td>
+                  <td>${escapeHtml(course.Khoa)}</td>
+                `;
+              } else {
+                trailingColsHtml = `<td>${escapeHtml(course.Khoa)}</td>`;
+              }
+            }
+
+            rowsHtml.push(`
+              <tr class="${trClasses.join(" ")}">
+                ${firstColsHtml}
+                ${courseColsHtml}
+                ${trailingColsHtml}
+              </tr>
+            `);
+          });
+        });
+
+        tableBody.innerHTML = rowsHtml.join("");
+
+        const totalQcEl = document.getElementById("totalQC");
+        totalQcEl.textContent =
+          typeof qcDisplay !== "undefined"
+            ? qcDisplay.sum(allVisibleQcValues)
+            : allVisibleQcValues
+                .reduce((acc, v) => acc + (Number(v) || 0), 0)
+                .toFixed(2);
+      }
+
+      function applySearchFilter() {
+        if (!statsState.hasLoaded) return;
+        renderActiveTab();
+      }
+
+      function viewGvmDetail(index) {
+        window.location.href = "/viewGvm/" + index;
+      }
+
+      // Load dropdown Năm học, Kỳ, Đợt
+      $(document).ready(function () {
+        $('#NamHoc option[value=""]').remove();
+        $('#combobox-dot option[value=""]').remove();
+
+        $.ajax({
+          url: "/getNamHoc",
+          method: "GET",
+          success: function (response) {
+            if (response.success) {
+              (response.NamHoc || []).forEach(function (item) {
+                $("#NamHoc").append(
+                  `<option value="${escapeHtml(item.NamHoc)}">${escapeHtml(item.NamHoc)}</option>`
+                );
+              });
+              if (response.NamHoc && response.NamHoc.length > 0) {
+                $("#NamHoc").val(response.NamHoc[0].NamHoc);
+              }
+
+              (response.Ki || []).forEach(function (item) {
+                $("#combobox-ki").append(
+                  `<option value="${escapeHtml(item.value)}">${escapeHtml(item.Ki)}</option>`
+                );
+              });
+
+              (response.Dot || []).forEach(function (item) {
+                $("#combobox-dot").append(
+                  `<option value="${escapeHtml(item.value)}">${escapeHtml(item.Dot)}</option>`
+                );
+              });
+            }
+          },
+          error: function (error) {
+            console.error("Lỗi khi lấy dữ liệu năm học:", error);
+          },
+        });
+
+        // Load danh sách khoa
+        $('#departmentFilter option[value=""]').remove();
+        $.ajax({
+          url: "/api/shared/faculty-code-list",
+          method: "GET",
+          success: function (response) {
+            if (response.success) {
+              $("#departmentFilter").prepend(
+                '<option value="ALL">Tất cả khoa</option>'
+              );
+              (response.MaPhongBan || []).forEach(function (item) {
+                $("#departmentFilter").append(
+                  `<option value="${escapeHtml(item.MaPhongBan)}">${escapeHtml(item.MaPhongBan)}</option>`
+                );
+              });
+              $("#departmentFilter").val("ALL");
+            }
+          },
+          error: function (error) {
+            console.error("Lỗi khi lấy dữ liệu phòng ban:", error);
+          },
+        });
+      });
+
+      // Liên kết thông tin cá nhân
+      document.addEventListener("DOMContentLoaded", () => {
+        const infomeEl = document.getElementById("infome");
+        if (infomeEl) {
+          infomeEl.addEventListener("click", function (event) {
+            event.preventDefault();
+            const id_User = localStorage.getItem("id_User");
+            if (id_User) {
+              window.location.href = `/infome/${id_User}`;
+            } else {
+              alert("Không tìm thấy id_User trong localStorage.");
+            }
+          });
+        }
+      });
+    </script>
+  </body>
+</html>

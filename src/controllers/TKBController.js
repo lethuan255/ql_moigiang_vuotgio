@@ -8,6 +8,22 @@ const {
   getHeDaoTaoNameMap,
   resolveHeDaoTaoName,
 } = require("../helpers/heDaoTaoHelper");
+const {
+  loadLecturerMaps,
+  validateAndClassifyLecturer,
+} = require("../helpers/tkbLecturerHelper");
+
+function attachLecturerValidation(row, lecturerMaps) {
+  const validation = validateAndClassifyLecturer(row.lecturer, lecturerMaps);
+  return {
+    ...row,
+    lecturer_valid: validation.valid,
+    lecturer_status: validation.status,
+    lecturer_severity: validation.severity,
+    lecturer_warning: validation.warning,
+    lecturer_type: validation.lecturerType,
+  };
+}
 
 const getImportTKBSite = async (req, res) => {
   res.render("tkb.themTKB.ejs");
@@ -76,8 +92,15 @@ const getDataTKBChinhThuc = async (req, res) => {
       queryParams.push(HeDaoTao);
     }
 
-    const [results] = await connection.execute(query, queryParams);
-    res.json(results);
+    const [[results], lecturerMaps] = await Promise.all([
+      connection.execute(query, queryParams),
+      loadLecturerMaps(connection),
+    ]);
+
+    const enrichedResults = results.map((row) =>
+      attachLecturerValidation(row, lecturerMaps)
+    );
+    res.json(enrichedResults);
 
   } catch (error) {
     console.error("Lỗi trong hàm getDataTKBChinhThuc:", error);
@@ -280,32 +303,39 @@ const updateRowTKB = async (req, res) => {
     }
 
     // 🛠 Lấy lại dữ liệu sau khi cập nhật
-    const [updatedRow] = await connection.query(
-      `SELECT
-        id,
-        course_id,
-        course_name,
-        major,
-        lecturer,
-        start_date,
-        end_date,
-        ll_code,
-        ll_total,
-        student_quantity,
-        student_bonus,
-        bonus_time,
-        qc,
-        dot,
-        ki_hoc,
-        nam_hoc,
-        note,
-        he_dao_tao
-      FROM course_schedule_details 
-        WHERE id = ?`,
-      [id]
-    );
+    const [[updatedRow], lecturerMaps] = await Promise.all([
+      connection.query(
+        `SELECT
+          id,
+          course_id,
+          course_name,
+          major,
+          lecturer,
+          start_date,
+          end_date,
+          ll_code,
+          ll_total,
+          student_quantity,
+          student_bonus,
+          bonus_time,
+          qc,
+          dot,
+          ki_hoc,
+          nam_hoc,
+          note,
+          he_dao_tao
+        FROM course_schedule_details 
+          WHERE id = ?`,
+        [id]
+      ),
+      loadLecturerMaps(connection),
+    ]);
 
-    return res.json(updatedRow[0]); // ✅ Trả về toàn bộ dòng mới cập nhật
+    const enrichedRow = updatedRow[0]
+      ? attachLecturerValidation(updatedRow[0], lecturerMaps)
+      : null;
+
+    return res.json(enrichedRow); // ✅ Trả về toàn bộ dòng mới cập nhật kèm trạng thái kiểm tra GV
   } catch (error) {
     if (error.code === "ER_DUP_ENTRY" || error.errno === 1062) {
       return res.status(409).json({ message: "Dữ liệu cập nhật bị trùng lặp với một bản ghi đã tồn tại trong bảng thời khóa biểu." });
@@ -614,11 +644,16 @@ const addNewRowTKB = async (req, res) => {
     // Thực hiện chèn dữ liệu vào database
     const [result] = await pool.query(insertQuery, insertValues);
     const newId = result.insertId; // Lấy ID của dòng vừa thêm
+    const lecturerMaps = await loadLecturerMaps(pool);
+    const newRowData = attachLecturerValidation(
+      { id: newId, ...req.body },
+      lecturerMaps
+    );
 
     // Trả về dữ liệu đầy đủ của dòng mới
     res.status(200).json({
       message: "Dòng đã được thêm thành công",
-      data: { id: newId, ...req.body }, // Gửi lại dữ liệu đã thêm
+      data: newRowData, // Gửi lại dữ liệu đã thêm kèm trạng thái kiểm tra GV
     });
   } catch (error) {
     if (error.code === "ER_DUP_ENTRY" || error.errno === 1062) {

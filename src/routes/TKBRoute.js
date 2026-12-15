@@ -1,6 +1,7 @@
 const express = require("express");
 const router = express.Router();
 const TKBController = require("../controllers/TKBController"); // Định nghĩa biến infoHDGvmController
+const tkbClassStatsController = require("../controllers/tkbClassStatsController");
 const { route } = require("./adminRoute");
 
 // Thêm file thời khóa biểu
@@ -8,6 +9,13 @@ router.get("/getImportTKBSite", TKBController.getImportTKBSite);
 
 // Thời khóa biểu chính thức
 router.get("/getTKBChinhThucSite", TKBController.getTKBChinhThucSite);
+
+// Thống kê lớp theo giảng viên từ Thời khóa biểu (GVM & Cơ hữu)
+router.get("/tkb/thong-ke-giang-vien", tkbClassStatsController.renderTkbStatsPage);
+router.post(
+  "/api/v1/tkb/thong-ke-giang-vien",
+  tkbClassStatsController.getTkbStatsData
+);
 
 // Hiển thị ra bảng TKB chính thức
 router.post("/api/v1/tkb/data-tkb-to-render", TKBController.getDataTKBChinhThuc);
