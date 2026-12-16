@@ -407,13 +407,13 @@ function splitCourseNameAndClass(courseName) {
 
 /**
  * Parse percentage reduction and compute permanent lecturer's annual quota.
- * Formula: baseDinhMuc * (100 - PhanTramMienGiam) / 100 (default base = 300).
+ * Formula: baseDinhMuc * (100 - PhanTramMienGiam) / 100 (default base = 280 from sotietdinhmuc.GiangDay).
  *
  * @param {*} phanTramMienGiam
- * @param {number} [baseDinhMuc=300]
+ * @param {number} [baseDinhMuc=280]
  * @returns {{ phanTramMienGiam: number, dinhMuc: number }}
  */
-function calculateCoHuuDinhMuc(phanTramMienGiam, baseDinhMuc = 300) {
+function calculateCoHuuDinhMuc(phanTramMienGiam, baseDinhMuc = 280) {
   let pct = 0;
   if (phanTramMienGiam !== null && phanTramMienGiam !== undefined) {
     const cleaned = String(phanTramMienGiam).replace("%", "").replace(",", ".").trim();
@@ -422,7 +422,7 @@ function calculateCoHuuDinhMuc(phanTramMienGiam, baseDinhMuc = 300) {
       pct = Math.max(0, Math.min(100, parsed));
     }
   }
-  const base = Number(baseDinhMuc) > 0 ? Number(baseDinhMuc) : 300;
+  const base = Number(baseDinhMuc) > 0 ? Number(baseDinhMuc) : 280;
   const dinhMuc = Number(((base * (100 - pct)) / 100).toFixed(2));
   return { phanTramMienGiam: pct, dinhMuc };
 }
@@ -479,7 +479,7 @@ async function loadLecturerMaps(queryable) {
        WHERE id_Gvm != 1`
     ),
     queryable.query(
-      `SELECT id_User, TenNhanVien, MaPhongBan, PhanTramMienGiam, TinhTrangGiangDay
+      `SELECT id_User, TenNhanVien, MaPhongBan, PhanTramMienGiam, LyDoMienGiam, TinhTrangGiangDay
        FROM nhanvien`
     ),
   ]);

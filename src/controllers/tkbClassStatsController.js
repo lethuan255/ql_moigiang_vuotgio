@@ -11,7 +11,8 @@ const {
   matchesHeDaoTaoFilter,
 } = require("../helpers/tkbLecturerHelper");
 
-const CO_HUU_BASE_DINH_MUC = 300;
+const DEFAULT_CO_HUU_GIANG_DAY = 280;
+const DEFAULT_CO_HUU_VUOT_GIO = 280;
 
 /**
  * Convert numeric/string QC value into exact integer hundredths to avoid float drift.
@@ -53,6 +54,8 @@ function buildGroupedStats({
   lecturerType,
   dinhMucGvmNormal,
   dinhMucGvmNghiHuu,
+  dinhMucCoHuuBase,
+  dinhMucCoHuuVuotGio,
 }) {
   // 1. Identify which lecturers belong to the selected department (or ALL)
   const qualifyingKeys = new Set();
@@ -100,7 +103,15 @@ function buildGroupedStats({
       } else {
         const { phanTramMienGiam, dinhMuc } = calculateCoHuuDinhMuc(
           info.PhanTramMienGiam,
-          CO_HUU_BASE_DINH_MUC
+          dinhMucCoHuuBase
+        );
+        const dinhMucToiDa = Number((dinhMuc + dinhMucCoHuuVuotGio).toFixed(2));
+        const tongSoTietCaNam = fromHundredths(
+          yearlyHundredthsByKey.get(lecturerKey) || 0
+        );
+        const soTietVuotGio = Math.max(
+          0,
+          Number((tongSoTietCaNam - dinhMuc).toFixed(2))
         );
         groupsMap.set(lecturerKey, {
           lecturerKey,
@@ -109,11 +120,13 @@ function buildGroupedStats({
           id_User: info.id_User,
           maPhongBan: info.MaPhongBan || "",
           phanTramMienGiam,
+          lyDoMienGiam: String(info.LyDoMienGiam || "").trim(),
           dinhMuc,
+          vuotGio: dinhMucCoHuuVuotGio,
+          soTietVuotGio,
+          dinhMucToiDa,
           tongSoTietHundredths: 0,
-          tongSoTietCaNam: fromHundredths(
-            yearlyHundredthsByKey.get(lecturerKey) || 0
-          ),
+          tongSoTietCaNam,
           courses: [],
         });
       }
@@ -233,6 +246,12 @@ const getTkbStatsData = async (req, res) => {
     const dinhMucGvmNormal =
       Number(dmRow.GiangDayChuaNghiHuu) || Number(dmRow.GiangDay) || 280;
     const dinhMucGvmNghiHuu = Number(dmRow.GiangDayDaNghiHuu) || 560;
+    const dinhMucCoHuuBase =
+      Number(dmRow.GiangDay) ||
+      Number(dmRow.GiangDayChuaNghiHuu) ||
+      DEFAULT_CO_HUU_GIANG_DAY;
+    const dinhMucCoHuuVuotGio =
+      Number(dmRow.VuotGio) || DEFAULT_CO_HUU_VUOT_GIO;
 
     // Yearly totals purely from course_schedule_details in this academic year
     const yearlyGvmHundredths = new Map();
@@ -309,6 +328,8 @@ const getTkbStatsData = async (req, res) => {
       lecturerType: "CO_HUU",
       dinhMucGvmNormal,
       dinhMucGvmNghiHuu,
+      dinhMucCoHuuBase,
+      dinhMucCoHuuVuotGio,
     });
 
     return res.json({
@@ -318,7 +339,8 @@ const getTkbStatsData = async (req, res) => {
       dinhMuc: {
         normal: dinhMucGvmNormal,
         nghiHuu: dinhMucGvmNghiHuu,
-        coHuuBase: CO_HUU_BASE_DINH_MUC,
+        coHuuBase: dinhMucCoHuuBase,
+        coHuuVuotGio: dinhMucCoHuuVuotGio,
       },
       summary: {
         gvmCount: gvm.length,
