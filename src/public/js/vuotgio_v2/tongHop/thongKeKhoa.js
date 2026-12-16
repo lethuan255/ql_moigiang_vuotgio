@@ -326,11 +326,19 @@ function renderFacultyStatistics(rows, namHoc) {
         return;
     }
 
-    const renderRow = (row, index) => `
+    const renderRow = (row, index) => {
+        const mienGiamVal = row.mienGiam ?? 0;
+        const mienGiamTooltip = [
+            Number(row.phanTramMienGiam) > 0 ? `Miễn giảm ${row.phanTramMienGiam}%` : '',
+            row.lyDoMienGiam ? String(row.lyDoMienGiam).trim() : '',
+        ].filter(Boolean).join(' - ');
+
+        return `
     <tr>
       <td>${index + 1}</td>
       <td>${escapeHtml(row.giangVien || '')}</td>
       <td class="num">${fmt(row.dinhMucSauMienGiam ?? row.dinhMucChuan)}</td>
+      <td class="num"${mienGiamTooltip ? ` title="${escapeHtml(mienGiamTooltip)}"` : ''}>${fmt(mienGiamVal)}</td>
       <td class="num">${fmt(row.soTietGiangDay)}</td>
       <td class="num">${fmt(row.soTietNgoaiQC)}</td>
       <td class="num">${fmt(row.soTietKTHP)}</td>
@@ -342,6 +350,7 @@ function renderFacultyStatistics(rows, namHoc) {
       <td class="num vuot">${fmt(row.tongVuot)}</td>
       <td class="num paid">${fmt(row.thanhToan)}</td>
     </tr>`;
+    };
 
     const sumGroupField = (group, field) => group.rows.reduce((sum, row) => {
         const value = field === 'dinhMuc'
@@ -354,6 +363,7 @@ function renderFacultyStatistics(rows, namHoc) {
     <tr class="faculty-total-row">
       <td colspan="2">Tổng cộng ${escapeHtml(group.code)} (${group.rows.length} giảng viên)</td>
       <td class="num">${fmt(sumGroupField(group, 'dinhMuc'))}</td>
+      <td class="num">${fmt(sumGroupField(group, 'mienGiam'))}</td>
       <td class="num">${fmt(sumGroupField(group, 'soTietGiangDay'))}</td>
       <td class="num">${fmt(sumGroupField(group, 'soTietNgoaiQC'))}</td>
       <td class="num">${fmt(sumGroupField(group, 'soTietKTHP'))}</td>
@@ -378,6 +388,7 @@ function renderFacultyStatistics(rows, namHoc) {
             <th>STT</th>
             <th>Giảng viên</th>
             <th>Định mức</th>
+            <th>Miễn giảm</th>
             <th>Giảng dạy</th>
             <th>Ngoài QC</th>
             <th>KTHP</th>
