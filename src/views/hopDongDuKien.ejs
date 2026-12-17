@@ -297,20 +297,32 @@
       let SoTietDinhMuc = 0;
       let SoTietDinhMucNghiHuu = 0;
 
+      function getFilteredRenderData() {
+        const searchInput = document.getElementById("searchGiangVien");
+        const filterValue = searchInput
+          ? searchInput.value.toLowerCase().trim()
+          : "";
+        if (!filterValue) return renderData;
+        return renderData.filter((item) =>
+          (item.GiangVien || "").toLowerCase().includes(filterValue)
+        );
+      }
+
       document
         .getElementById("exportHDDK")
         .addEventListener("click", function (event) {
+          const dataToExport = getFilteredRenderData();
           // Ngăn chặn lỗi
-          if (Array.isArray(renderData) && renderData.length === 0) {
+          if (!Array.isArray(dataToExport) || dataToExport.length === 0) {
             alert("Không có dữ liệu"); // Hiển thị thông báo khi mảng rỗng
             return;
           }
-          exportToExcel();
+          exportToExcel(dataToExport);
         });
 
-      async function exportToExcel() {
+      async function exportToExcel(dataToExport) {
         const requestData = {
-          renderData: renderData,
+          renderData: dataToExport,
         };
 
         try {
@@ -330,7 +342,7 @@
           const url = window.URL.createObjectURL(blob);
           const a = document.createElement("a");
           a.href = url;
-          a.download = `thong_tin_hop_dong_du_kien_ki_${renderData[0].KiHoc}_nam_hoc_${renderData[0].NamHoc}.xlsx`;
+          a.download = `thong_tin_hop_dong_du_kien_ki_${dataToExport[0].KiHoc}_nam_hoc_${dataToExport[0].NamHoc}.xlsx`;
           document.body.appendChild(a);
           a.click();
           document.body.removeChild(a);
@@ -346,8 +358,10 @@
       const viewDataBtnDetail = document.getElementById("viewDataBtnDetail");
       const isKhoa = localStorage.getItem("isKhoa");
       const MaPhongBan = localStorage.getItem("MaPhongBan");
+      let latestRequestId = 0;
 
-      viewDataBtnDetail.addEventListener("click", async function () {
+      async function loadHopDongDuKienData(showValidationAlert = true) {
+        const requestId = ++latestRequestId;
         try {
           const namHoc = document.getElementById("NamHoc").value;
           const dot = document.getElementById("combobox-dot").value;
@@ -357,12 +371,15 @@
 
           // Validation
           if (!namHoc || !dot || !ki || !he_dao_tao) {
-            alert("Vui lòng chọn đầy đủ Năm học, Đợt và Kỳ");
+            if (showValidationAlert) {
+              alert("Vui lòng chọn đầy đủ Năm học, Đợt và Kỳ");
+            }
             return;
           }
 
           if (isKhoa == 0) {
-            khoa = document.getElementById("MaPhongBan").value;
+            const khoaSelect = document.getElementById("MaPhongBan");
+            khoa = khoaSelect ? khoaSelect.value : khoa;
           }
 
           // Fetch dữ liệu
@@ -372,6 +389,8 @@
           if (!response.ok) throw new Error("Network response was not ok");
           
           const data = await response.json();
+          if (requestId !== latestRequestId) return;
+
           renderData = data.dataDuKien;
           SoTietDinhMuc = data.SoTietDinhMuc; // Biến global
           SoTietDinhMucNghiHuu = data.SoTietDinhMucNghiHuu; // Biến global
@@ -391,11 +410,34 @@
           // Hiển thị container
           document.getElementById("tableContainer").style.display = "block";
 
+          // 4. Áp dụng lại bộ lọc tìm giảng viên nếu ô tìm kiếm đang có từ khóa
+          filterTable();
+
         } catch (error) {
+          if (requestId !== latestRequestId) return;
           console.error("Error:", error);
           alert("Đã xảy ra lỗi khi tải dữ liệu");
         }
+      }
+
+      viewDataBtnDetail.addEventListener("click", function () {
+        loadHopDongDuKienData(true);
       });
+
+      // Tự động tải lại dữ liệu khi thay đổi bộ lọc nếu bảng đang hiển thị
+      ["combobox-dot", "comboboxki", "NamHoc", "MaPhongBan", "he_dao_tao"].forEach(
+        function (selectId) {
+          const selectEl = document.getElementById(selectId);
+          if (selectEl) {
+            selectEl.addEventListener("change", function () {
+              const tableContainer = document.getElementById("tableContainer");
+              if (tableContainer && tableContainer.style.display !== "none") {
+                loadHopDongDuKienData(false);
+              }
+            });
+          }
+        }
+      );
 
       /**
        * Hàm Render Table và Tính Tổng (Clean & Optimized)
@@ -534,7 +576,7 @@
       document.addEventListener("DOMContentLoaded", function() {
           const searchInput = document.getElementById("searchGiangVien");
           if(searchInput){
-              searchInput.addEventListener("keyup", filterTable); // Dùng keyup để mượt hơn input
+              searchInput.addEventListener("input", filterTable);
           }
       });
 
