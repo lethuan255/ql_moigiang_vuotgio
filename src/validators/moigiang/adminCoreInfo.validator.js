@@ -8,7 +8,8 @@ const LIMITS = Object.freeze({
   TEN_LOP:       { min: 1, max: 200 },
   GIAO_VIEN:     { min: 1, max: 200 },
   KHOA:          { min: 1, max: 50  },
-  SO_TIN_CHI:    { min: 1, max: 10  },
+  SO_TIN_CHI:    { min: 0, max: 10  },
+  HE_DAO_TAO:    { min: 1, max: 100 },
 });
 
 // Các giá trị này chỉ được dùng khi người dùng xác nhận fallback trên giao diện.
@@ -150,11 +151,18 @@ const validateTenLop = (value) => {
 };
 
 const validateSoTinChi = (value, { allowFallback = false } = {}) => {
+  if (isMissingValue(value) && !allowFallback) {
+    throw new ValidationError(
+      ERROR_CODES.VALIDATION.INVALID_SO_TIN_CHI,
+      `Số tín chỉ phải là số nguyên trong khoảng [${LIMITS.SO_TIN_CHI.min}, ${LIMITS.SO_TIN_CHI.max}].`,
+      'SoTinChi'
+    );
+  }
   const n = Number(value);
   if (
     isNaN(n) ||
     !Number.isInteger(n) ||
-    (n < LIMITS.SO_TIN_CHI.min && !(allowFallback && n === 0)) ||
+    n < LIMITS.SO_TIN_CHI.min ||
     n > LIMITS.SO_TIN_CHI.max
   ) {
     throw new ValidationError(
@@ -166,20 +174,22 @@ const validateSoTinChi = (value, { allowFallback = false } = {}) => {
 };
 
 const validateLL = (value, { allowFallback = false } = {}) => {
-  if (!isPositiveFloat(value) && !(allowFallback && Number(value) === 0)) {
+  const isZeroNumber = !isMissingValue(value) && Number(value) === 0;
+  if (!isPositiveFloat(value) && !isZeroNumber && !(allowFallback && Number(value) === 0)) {
     throw new ValidationError(
       ERROR_CODES.VALIDATION.INVALID_LL,
-      'Số tiết lên lớp (LL) phải là số thực dương, tối đa 2 chữ số thập phân.',
+      'Số tiết lên lớp (LL) phải là số thực không âm, tối đa 2 chữ số thập phân.',
       'LL'
     );
   }
 };
 
 const validateQuyChuan = (value, { allowFallback = false } = {}) => {
-  if (!isPositiveFloat(value) && !(allowFallback && Number(value) === 0)) {
+  const isZeroNumber = !isMissingValue(value) && Number(value) === 0;
+  if (!isPositiveFloat(value) && !isZeroNumber && !(allowFallback && Number(value) === 0)) {
     throw new ValidationError(
       ERROR_CODES.VALIDATION.INVALID_QUY_CHUAN,
-      'Số tiết quy chuẩn (QC) phải là số thực dương, tối đa 2 chữ số thập phân.',
+      'Số tiết quy chuẩn (QC) phải là số thực không âm, tối đa 2 chữ số thập phân.',
       'QuyChuan'
     );
   }
@@ -249,6 +259,30 @@ const validateHeSoT7CN = (value) => {
   }
 };
 
+const validateHeDaoTao = (value, { required = false } = {}) => {
+  if (isMissingValue(value)) {
+    if (required) {
+      throw new ValidationError(
+        ERROR_CODES.VALIDATION.INVALID_HE_DAO_TAO,
+        'Hệ đào tạo không được để trống.',
+        'he_dao_tao'
+      );
+    }
+    return null;
+  }
+
+  const strValue = String(value).trim();
+  if (strValue.length < LIMITS.HE_DAO_TAO.min || strValue.length > LIMITS.HE_DAO_TAO.max) {
+    throw new ValidationError(
+      ERROR_CODES.VALIDATION.INVALID_HE_DAO_TAO,
+      `Hệ đào tạo không hợp lệ (tối đa ${LIMITS.HE_DAO_TAO.max} ký tự).`,
+      'he_dao_tao'
+    );
+  }
+
+  return sanitizeString(strValue);
+};
+
 // ─── Validate toàn bộ một record ─────────────────────────────────────────────
 
 /**
@@ -281,6 +315,9 @@ const validateSingleRecord = (record) => {
   validateSoSinhVien(normalizedRecord.SoSinhVien);
   validateHeSoLopDong(normalizedRecord.HeSoLopDong);
   validateHeSoT7CN(normalizedRecord.HeSoT7CN);
+  const sanitizedHeDaoTao = validateHeDaoTao(normalizedRecord.he_dao_tao, {
+    required: normalizedRecord.updatedField === 'he_dao_tao',
+  });
 
   // Trả về record đã sanitize
   return {
@@ -296,6 +333,7 @@ const validateSingleRecord = (record) => {
     SoSinhVien: parseInt(normalizedRecord.SoSinhVien, 10),
     HeSoLopDong: parseFloat(normalizedRecord.HeSoLopDong),
     HeSoT7CN: parseFloat(normalizedRecord.HeSoT7CN),
+    he_dao_tao: sanitizedHeDaoTao,
     version: parseInt(normalizedRecord.version, 10),
     fallbacksApplied: normalizedRecord.fallbacksApplied,
   };

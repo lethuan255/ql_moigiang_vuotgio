@@ -18,48 +18,247 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/toastify-js/src/toastify.min.css" />
 
   <style>
-    /* CSS cho bảng — copy y nguyên từ TKB */
-    .table {
+    /* ═══════════════════════════════════════════════════════════════
+       Giao diện Admin - Sửa Mời Giảng (đồng nhất chuẩn Toolbar & AG Grid)
+       ═══════════════════════════════════════════════════════════════ */
+    body {
+      background-color: #f4f6f9;
+    }
+
+    .qc-page-wrap {
+      padding: 16px 20px 24px;
+      max-width: 100%;
+      margin: 0 auto;
+    }
+
+    /* ── Toolbar Card ── */
+    .qc-toolbar-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 12px 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+    }
+
+    /* Ghi đè select { width: 100% !important } trong admin.css & styles.css */
+    .qc-toolbar-card select.form-select,
+    .qc-toolbar-card input.form-control {
+      height: 38px !important;
+      font-size: 0.875rem !important;
+      font-weight: 500 !important;
+      color: #334155 !important;
+      background-color: #ffffff !important;
+      border: 1px solid #cbd5e1 !important;
+      border-radius: 6px !important;
+      box-shadow: none !important;
+      margin: 0 !important;
+      transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+    }
+
+    .qc-toolbar-card select.form-select {
+      width: auto !important;
+      flex: 0 0 auto !important;
+      text-align: left !important;
+      padding: 6px 32px 6px 12px !important;
+      cursor: pointer;
+    }
+
+    .qc-toolbar-card input.form-control {
+      padding: 6px 12px !important;
+      text-align: left !important;
+    }
+
+    .qc-toolbar-card select.form-select:focus,
+    .qc-toolbar-card input.form-control:focus {
+      border-color: #0d6efd !important;
+      box-shadow: 0 0 0 3px rgba(13, 110, 253, 0.14) !important;
+      outline: none !important;
+    }
+
+    #mg-dot { width: 96px !important; }
+    #mg-ki { width: 96px !important; }
+    #mg-nam-hoc { width: 145px !important; }
+    #mg-khoa { width: 145px !important; }
+    #mg-he-dao-tao { width: 210px !important; }
+
+    /* ── Input tìm kiếm ── */
+    .qc-search-group {
+      min-width: 240px;
+      max-width: 340px;
+      flex: 1 1 260px;
+      border: none !important;
+      border-radius: 6px !important;
+    }
+
+    .qc-toolbar-card .input-group-text {
+      border: 1px solid #cbd5e1 !important;
+      border-right: none !important;
+      background-color: #f8fafc !important;
+      color: #64748b !important;
+      height: 38px !important;
+      border-top-left-radius: 6px !important;
+      border-bottom-left-radius: 6px !important;
+      font-size: 0.875rem !important;
+    }
+
+    .qc-toolbar-card .input-group .form-control {
+      border-left: none !important;
+      border-top-left-radius: 0 !important;
+      border-bottom-left-radius: 0 !important;
+    }
+
+    /* ── Nút trên Toolbar (ghi đè hiệu ứng .btn trong styles.css) ── */
+    .qc-toolbar-card .btn {
+      height: 38px !important;
+      width: auto !important;
+      flex: 0 0 auto !important;
+      font-size: 0.875rem !important;
+      font-weight: 500 !important;
+      border-radius: 6px !important;
+      margin: 0 !important;
+      padding: 0 16px !important;
+      line-height: 1.2 !important;
+      text-transform: none !important;
+      letter-spacing: normal !important;
+      transform: none !important;
+      outline: none !important;
+      box-shadow: none !important;
+      overflow: visible !important;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease !important;
+    }
+
+    .qc-toolbar-card .btn::before {
+      display: none !important;
+      content: none !important;
+    }
+
+    .qc-toolbar-card .btn:not([style*="display: none"]):not([style*="display:none"]) {
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      gap: 6px !important;
+    }
+
+    .qc-toolbar-card .btn-primary {
+      background-color: #0d6efd !important;
+      border: 1px solid #0d6efd !important;
+      color: #ffffff !important;
+    }
+    .qc-toolbar-card .btn-primary:hover {
+      background-color: #0b5ed7 !important;
+      border-color: #0a58ca !important;
+      color: #ffffff !important;
+    }
+
+    .qc-toolbar-card .btn-outline-danger {
+      background-color: #ffffff !important;
+      border: 1px solid #dc3545 !important;
+      color: #dc3545 !important;
+    }
+    .qc-toolbar-card .btn-outline-danger:hover {
+      background-color: #dc3545 !important;
+      border-color: #dc3545 !important;
+      color: #ffffff !important;
+    }
+
+    /* ── Khung bảng AG Grid ── */
+    .qc-grid-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+    }
+
+    #table-container {
+      height: calc(100vh - 220px);
+      min-height: 520px;
       width: 100%;
-      border-collapse: collapse;
-      margin-top: 20px;
     }
 
-    .table th,
-    .table td {
-      padding: 10px;
-      text-align: left;
-      border: 1px solid #dee2e6;
-      white-space: normal;
-      word-wrap: break-word;
+    .ag-theme-alpine {
+      --ag-header-background-color: #f1f5f9;
+      --ag-header-foreground-color: #1e293b;
+      --ag-border-color: #e2e8f0;
+      --ag-row-border-color: #eef2f6;
+      --ag-odd-row-background-color: #fcfdff;
+      --ag-row-hover-color: #f1f5ff;
+      --ag-font-size: 13.5px;
+      --ag-header-height: 46px;
     }
 
-    .table th {
-      background-color: #007bff;
-      color: white;
-      font-weight: bold;
-      position: sticky;
-      top: 0;
-      z-index: 10;
+    .ag-theme-alpine .ag-header-cell-label,
+    .ag-theme-alpine .ag-right-aligned-header .ag-header-cell-label {
+      justify-content: center !important;
+      flex-direction: row !important;
+      text-align: center;
+      font-weight: 600;
+      line-height: 1.25;
     }
 
-    .table tbody tr:nth-child(even) {
-      background-color: #f8f9fa;
+    .ag-theme-alpine .ag-cell,
+    .ag-theme-alpine .ag-right-aligned-cell {
+      display: flex;
+      align-items: center;
+      justify-content: center !important;
+      text-align: center !important;
+      line-height: 1.35 !important;
+      padding: 6px 8px;
+      color: #1e293b;
     }
 
-    .table tbody tr:hover {
-      background-color: #e2e6ea;
+    .ag-theme-alpine .ag-cell.cell-align-left {
+      justify-content: flex-start !important;
+      text-align: left !important;
+      padding-left: 12px;
+      padding-right: 12px;
     }
 
-    .table td {
-      vertical-align: middle;
+    .ag-theme-alpine .ag-cell.cell-editable-select {
+      cursor: pointer;
     }
 
-    .bg-custom {
-      background-color: #f8f9fa;
-      padding: 20px;
-      border-radius: 8px;
-      box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+    .ag-theme-alpine .ag-cell.cell-editable-select:hover {
+      background-color: #eff6ff;
+    }
+
+    /* Reset select bên trong AG Grid để không bị admin.css ghi đè */
+    .ag-theme-alpine select {
+      width: 100% !important;
+      text-align: left !important;
+      padding: 4px 8px !important;
+      box-shadow: none !important;
+    }
+
+    /* Nút Xóa từng dòng trong lưới */
+    .btn-grid-delete {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 4px 10px;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: #dc2626;
+      background-color: #fef2f2;
+      border: 1px solid #fecaca;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      line-height: 1.2;
+    }
+
+    .btn-grid-delete:hover {
+      color: #ffffff;
+      background-color: #dc2626;
+      border-color: #dc2626;
+    }
+
+    /* Cảnh báo khi thiếu dữ liệu */
+    .warning-row {
+      background-color: #ffe6e6;
+      color: #ff0000;
     }
 
     .spinner-border {
@@ -69,143 +268,68 @@
       transform: translate(-50%, -50%);
       z-index: 1000;
     }
-
-    .header-actions {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 10px;
-      justify-content: space-between;
-    }
-
-    .right {
-      margin-top: 20px;
-    }
-
-    .btn {
-      height: 45px;
-      margin-left: 5px;
-    }
-
-    /* cảnh báo khi thiếu dữ liệu */
-    .warning-row {
-      background-color: #ffe6e6;
-      color: #ff0000;
-    }
-
-    .tkb-input {
-      width: 263px;
-      padding: 8px;
-      border: 1px solid #ccc;
-      border-radius: 4px;
-    }
-
-    .tkb-input-container {
-      margin-left: 5px;
-      margin-bottom: 10px;
-    }
-
-    .custom-header {
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      text-align: center !important;
-    }
-
-    .btn {
-      padding: 6px 12px;
-      border: none;
-      border-radius: 4px;
-      cursor: pointer;
-    }
-
-    .btn:hover {
-      opacity: 0.8;
-    }
-
-    /* Kế thừa CSS từ styles.css cho các ID cũ */
-    #mg-dot, #mg-ki, #mg-nam-hoc, #mg-khoa, #mg-he-dao-tao {
-      width: 150px;
-      color: #5476f0;
-    }
-    .selectop {
-      padding: 0 10px !important;
-    }
   </style>
 </head>
 
 <body>
   <%- include('adminHeader') %>
 
-  <!-- Nội dung trang — cấu trúc giống hệt TKB -->
-  <div class="container-fluid my-4" style="padding-left: 0px">
+  <div class="container-fluid qc-page-wrap">
     <div class="flex-grow-1">
-      <div class="header-actions">
-        <div class="left">
-          <button class="btn" id="them-vao-qc-du-kien" style="margin-bottom: 0px; display: none">
-            Thêm vào quy chuẩn dự kiến
-          </button>
-        </div>
+      <div class="qc-toolbar-card">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+          <!-- Ô tìm kiếm nhanh bên trái -->
+          <div class="d-flex align-items-center gap-2 flex-grow-1">
+            <button class="btn" id="them-vao-qc-du-kien" style="display: none">
+              Thêm vào quy chuẩn dự kiến
+            </button>
+            <div class="input-group qc-search-group">
+              <span class="input-group-text"><i class="bi bi-search"></i></span>
+              <input
+                type="text"
+                placeholder="Tìm kiếm lớp học phần, giảng viên, tên lớp..."
+                class="form-control"
+                id="find-by-class-name"
+              />
+            </div>
+          </div>
 
-        <div class="right" style="margin-top: 0px">
-          <div class="loc d-flex align-items-center">
-            <!-- Combo box đợt -->
-            <select class="selectop" id="mg-dot">
+          <!-- Bộ lọc & nút thao tác bên phải -->
+          <div class="d-flex align-items-center gap-2 flex-wrap ms-auto">
+            <select class="form-select" id="mg-dot">
               <option value="">Đợt</option>
             </select>
 
-            <!-- Combo box kì -->
-            <select class="selectop" id="mg-ki">
+            <select class="form-select" id="mg-ki">
               <option value="">Kì</option>
             </select>
 
-            <!-- Combo box Năm -->
-            <select class="selectop" id="mg-nam-hoc">
+            <select class="form-select" id="mg-nam-hoc">
               <option value="">Chọn năm học</option>
             </select>
-            <select class="selectop" id="mg-khoa">
+
+            <select class="form-select" id="mg-khoa">
               <option value="">Chọn khoa</option>
             </select>
 
-            <!-- Combo box hệ đào tạo -->
-            <select class="selectop" id="mg-he-dao-tao" style="width: max-content">
+            <select class="form-select" id="mg-he-dao-tao">
               <option value="ALL">Tất cả hệ đào tạo</option>
             </select>
 
-            <button
-              id="getData"
-              class="btn text-nowrap"
-              style="margin-top: 17px"
-            >
-              Hiển thị
+            <button id="getData" class="btn btn-primary text-nowrap">
+              <i class="bi bi-search"></i>Hiển thị
             </button>
-            <button
-              class="btn text-nowrap"
-              id="xoa-TKB"
-              style="margin-top: 17px"
-            >
-              Xóa
+
+            <button class="btn btn-outline-danger text-nowrap" id="xoa-TKB">
+              <i class="bi bi-trash3"></i>Xóa
             </button>
           </div>
         </div>
       </div>
 
-      <div>
-        <div class="tkb-input-container">
-          <input
-            type="text"
-            placeholder="Tìm kiếm theo Tên..."
-            class="search tkb-input"
-            id="find-by-class-name"
-          />
-        </div>
-
-        <!-- Bảng dữ liệu -->
-        <div
-          id="table-container"
-          class="ag-theme-alpine"
-          style="height: 500px; width: 100%"
-        >
+      <!-- Bảng dữ liệu -->
+      <div class="qc-grid-card">
+        <div id="table-container" class="ag-theme-alpine">
           <div id="myGrid" style="height: 100%; width: 100%;"></div>
         </div>
       </div>
@@ -356,31 +480,40 @@
          });
       });
 
-      // Định nghĩa columns cho AG Grid - Y HỆT BÊN TKB VỀ THỨ TỰ VÀ STYLE
+      // Định nghĩa columns cho AG Grid
       const columnDefs = [
-        { headerName: "STT", valueGetter: "node.rowIndex + 1", width: 70, pinned: 'left', cellStyle: { fontWeight: "bold", textAlign: "center" } },
-        { headerName: "Lớp học phần", field: "LopHocPhan", editable: true, width: 250, filter: true },
-        { headerName: "Khoa", field: "Khoa", editable: true, width: 100, filter: true },
-        { headerName: "Giảng viên theo TKB", field: "GiaoVien", editable: true, width: 150, filter: true },
-        { headerName: "Ngày bắt đầu", field: "NgayBatDau", editable: false, width: 110, valueFormatter: (p) => p.value ? p.value.split('T')[0] : '' },
-        { headerName: "Ngày kết thúc", field: "NgayKetThuc", editable: false, width: 110, valueFormatter: (p) => p.value ? p.value.split('T')[0] : '' },
-        { headerName: "LL", field: "LL", editable: true, width: 50, type: 'numericColumn' },
-        { headerName: "Số SV", field: "SoSinhVien", editable: true, width: 70, type: 'numericColumn' },
-        { headerName: "HS lớp đông", field: "HeSoLopDong", editable: true, width: 100, type: 'numericColumn' },
-        { headerName: "HS ngoài giờ", field: "HeSoT7CN", editable: true, width: 90, type: 'numericColumn' },
-        { headerName: "QC", field: "QuyChuan", editable: true, width: 70, type: 'numericColumn' },
+        { headerName: "STT", valueGetter: "node.rowIndex + 1", width: 65, minWidth: 60, pinned: 'left', cellStyle: { fontWeight: "600", textAlign: "center" } },
+        { headerName: "Lớp học phần", field: "LopHocPhan", editable: true, width: 250, minWidth: 190, filter: true, cellClass: "cell-align-left" },
+        { headerName: "Khoa", field: "Khoa", editable: true, width: 95, minWidth: 85, filter: true, cellClass: "cell-editable-select" },
+        { headerName: "Giảng viên theo TKB", field: "GiaoVien", editable: true, width: 175, minWidth: 145, filter: true, cellClass: "cell-align-left" },
+        { headerName: "Ngày bắt đầu", field: "NgayBatDau", editable: false, width: 112, minWidth: 105, valueFormatter: (p) => p.value ? p.value.split('T')[0] : '' },
+        { headerName: "Ngày kết thúc", field: "NgayKetThuc", editable: false, width: 112, minWidth: 105, valueFormatter: (p) => p.value ? p.value.split('T')[0] : '' },
+        { headerName: "LL", field: "LL", editable: true, width: 72, minWidth: 68, type: 'numericColumn' },
+        { headerName: "Số SV", field: "SoSinhVien", editable: true, width: 78, minWidth: 72, type: 'numericColumn' },
+        { headerName: "HS lớp đông", field: "HeSoLopDong", editable: true, width: 100, minWidth: 92, type: 'numericColumn' },
+        { headerName: "HS ngoài giờ", field: "HeSoT7CN", editable: true, width: 100, minWidth: 92, type: 'numericColumn' },
+        { headerName: "QC", field: "QuyChuan", editable: true, width: 82, minWidth: 76, type: 'numericColumn' },
         {
           headerName: "Hệ đào tạo",
           field: "he_dao_tao",
-          editable: false,
-          width: 150,
+          editable: true,
+          width: 185,
+          minWidth: 165,
           filter: true,
-          valueFormatter: (params) => heDaoTaoMap[params.value] || params.value || "",
+          cellClass: "cell-editable-select",
+          valueFormatter: (params) => {
+            if (params.value === null || params.value === undefined || params.value === '') return '';
+            return heDaoTaoMap[String(params.value)] || String(params.value);
+          },
+          getQuickFilterText: (params) => {
+            if (params.value === null || params.value === undefined) return '';
+            return (heDaoTaoMap[String(params.value)] || String(params.value)).normalize('NFC');
+          },
         },
         // Các cột ẩn hoặc đặc thù của riêng màn Core Info được để phía sau cùng
-        { headerName: "Số TC", field: "SoTinChi", editable: true, width: 80, type: 'numericColumn' },
-        { headerName: "Tên lớp", field: "TenLop", editable: true, width: 150, filter: true }, // Đặc thù Core Info
-        { headerName: "Mã học phần", field: "MaHocPhan", hide: true }, 
+        { headerName: "Số TC", field: "SoTinChi", editable: true, width: 76, minWidth: 70, type: 'numericColumn' },
+        { headerName: "Tên lớp", field: "TenLop", editable: true, width: 135, minWidth: 115, filter: true },
+        { headerName: "Mã học phần", field: "MaHocPhan", hide: true },
         { headerName: "ID", field: "ID", hide: true },
         { headerName: "Năm học", field: "NamHoc", hide: true },
         { headerName: "Version", field: "version", hide: true },
@@ -388,12 +521,14 @@
           headerName: "Thao tác",
           field: "actions",
           filter: false,
+          sortable: false,
           editable: false,
-          width: 120,
+          width: 96,
+          minWidth: 88,
           cellRenderer: (params) => {
             const id = params.data.ID; // Lấy ID từ dữ liệu (Quy chuẩn ID)
             const stt = params.node.rowIndex + 1; // Lấy STT của dòng
-            return `<button onclick="deleteRow('${id}', ${stt})">Xóa</button>`;
+            return `<button type="button" class="btn-grid-delete" onclick="deleteRow('${id}', ${stt})"><i class="bi bi-trash3"></i>Xóa</button>`;
           }
         }
       ];
@@ -408,12 +543,12 @@
         khoaCol.cellEditorParams = { values: khoaArray };
       }
 
-      // Gắn combobox cho cột Hệ đào tạo
+      // Gắn combobox cho cột Hệ đào tạo (dùng String ID đồng bộ với dữ liệu bảng quychuan)
       const heDaoTaoCol = columnDefs.find(col => col.field === 'he_dao_tao');
       if (heDaoTaoCol) {
         heDaoTaoCol.cellEditor = 'agSelectCellEditor';
         heDaoTaoCol.cellEditorParams = {
-          values: heDaoTaoList.map(item => item.id),
+          values: heDaoTaoList.map(item => String(item.id)),
         };
       }
       gridOptions = {
@@ -425,15 +560,16 @@
           sortable: true,
           filter: false,
           editable: false,
-          headerClass: "custom-header",
+          wrapHeaderText: true,
+          autoHeaderHeight: true,
           cellStyle: {
-            fontSize: "14px", 
-            whiteSpace: "normal", 
-            wordWrap: "break-word", 
+            fontSize: "13.5px",
+            whiteSpace: "normal",
+            wordWrap: "break-word",
             textAlign: "center"
           }
         },
-        rowHeight: 50,
+        rowHeight: 48,
         stopEditingWhenCellsLoseFocus: true,
         singleClickEdit: true,
         enterMovesDownAfterEdit: true,
@@ -474,7 +610,7 @@
           });
 
           try {
-            // Backend expects { records: [{ id, LopHocPhan, TenLop, SoTinChi, GiaoVien, Khoa, LL, QuyChuan, version }] }
+            // Backend expects { records: [{ id, LopHocPhan, TenLop, SoTinChi, GiaoVien, Khoa, LL, QuyChuan, he_dao_tao, version }] }
             const payload = {
               records: [{
                 id: data.ID,
@@ -489,6 +625,7 @@
                 HeSoLopDong: record.HeSoLopDong,
                 HeSoT7CN: record.HeSoT7CN,
                 QuyChuan: record.QuyChuan,
+                he_dao_tao: record.he_dao_tao,
                 version: record.version || 0,
                 fallbackFields: prepared.fallbackFields,
               }]
@@ -515,6 +652,9 @@
                  params.data['version'] = updatedRow.version;
                  if (updatedRow.QuyChuan !== undefined) params.data['QuyChuan'] = updatedRow.QuyChuan;
                  if (updatedRow.HeSoLopDong !== undefined) params.data['HeSoLopDong'] = updatedRow.HeSoLopDong;
+                 if (updatedRow.he_dao_tao !== undefined && updatedRow.he_dao_tao !== null) {
+                   params.data['he_dao_tao'] = String(updatedRow.he_dao_tao);
+                 }
                  params.api.refreshCells({ rowNodes: [params.node], force: true });
               }
             } else if (response.status === 409) {
@@ -714,6 +854,9 @@
                   } else if (gridApi.setGridOption) {
                     gridApi.setGridOption('columnDefs', gridOptions.columnDefs);
                   }
+                  if (typeof gridApi.sizeColumnsToFit === 'function') {
+                    gridApi.sizeColumnsToFit();
+                  }
                 }
               }
             }
@@ -728,29 +871,76 @@
     });
 
     /**
-     * T\u1ea3i danh s\u00e1ch H\u1ec7 \u0111\u00e0o t\u1ea1o t\u1eeb API /api/gvm/v1/he-moi-giang
-     * Copy y nguy\u00ean l\u1ed9 tr\u00ecnh t\u1eeb tkb.thoiKhoaBieuChinhThuc.ejs
+     * Tải danh sách Hệ đào tạo từ API /api/gvm/v1/he-moi-giang
+     * Đồng bộ cả dropdown lọc (#mg-he-dao-tao), heDaoTaoList, heDaoTaoMap và combobox sửa trên AG Grid
      */
+    function syncHeDaoTaoEditorValues() {
+      if (typeof gridOptions !== 'undefined' && gridOptions && gridOptions.columnDefs) {
+        const heDaoTaoColDef = gridOptions.columnDefs.find(function(c) { return c.field === 'he_dao_tao'; });
+        if (heDaoTaoColDef) {
+          heDaoTaoColDef.editable = true;
+          heDaoTaoColDef.cellEditor = 'agSelectCellEditor';
+          heDaoTaoColDef.cellEditorParams = {
+            values: heDaoTaoList.map(function(item) { return String(item.id); }),
+          };
+          if (gridApi) {
+            if (gridApi.setColumnDefs) {
+              gridApi.setColumnDefs(gridOptions.columnDefs);
+            } else if (gridApi.setGridOption) {
+              gridApi.setGridOption('columnDefs', gridOptions.columnDefs);
+            }
+            if (typeof gridApi.sizeColumnsToFit === 'function') {
+              gridApi.sizeColumnsToFit();
+            }
+          }
+        }
+      }
+    }
+
     async function loadHeDaoTaoFromAPI() {
       try {
         const response = await fetch('/api/gvm/v1/he-moi-giang');
         if (!response.ok) throw new Error('Failed to fetch');
         const result = await response.json();
 
-        if (result.success && result.data) {
+        if (result.success && Array.isArray(result.data)) {
+          heDaoTaoList = result.data.map(item => ({
+            id: String(item.id),
+            tenHe: (item.he_dao_tao || '').normalize('NFC'),
+          }));
+          heDaoTaoMap = {};
+          heDaoTaoList.forEach(item => {
+            heDaoTaoMap[String(item.id)] = item.tenHe;
+          });
+          localStorage.setItem('HE_DAO_TAO_CACHE', JSON.stringify(heDaoTaoList));
+
           const heDaoTaoSelect = document.getElementById('mg-he-dao-tao');
           if (heDaoTaoSelect) {
-            heDaoTaoSelect.innerHTML = '<option value="ALL">T\u1ea5t c\u1ea3 h\u1ec7 \u0111\u00e0o t\u1ea1o</option>';
-            result.data.forEach(item => {
+            heDaoTaoSelect.innerHTML = '<option value="ALL">Tất cả hệ đào tạo</option>';
+            heDaoTaoList.forEach(item => {
               const opt = document.createElement('option');
               opt.value = item.id;
-              opt.textContent = item.he_dao_tao;
+              opt.textContent = item.tenHe;
               heDaoTaoSelect.appendChild(opt);
             });
           }
+
+          syncHeDaoTaoEditorValues();
         }
       } catch (error) {
-        console.error('L\u1ed7i khi load h\u1ec7 \u0111\u00e0o t\u1ea1o:', error);
+        console.error('Lỗi khi load hệ đào tạo:', error);
+        const cached = JSON.parse(localStorage.getItem('HE_DAO_TAO_CACHE')) || [];
+        if (cached.length > 0 && heDaoTaoList.length === 0) {
+          heDaoTaoList = cached.map(item => ({
+            id: String(item.id),
+            tenHe: (item.tenHe || item.he_dao_tao || '').normalize('NFC'),
+          }));
+          heDaoTaoMap = {};
+          heDaoTaoList.forEach(item => {
+            heDaoTaoMap[String(item.id)] = item.tenHe;
+          });
+          syncHeDaoTaoEditorValues();
+        }
       }
     }
 
@@ -761,15 +951,13 @@
       const khoaValue = document.getElementById('mg-khoa').value;
       const heDaoTaoValue = document.getElementById('mg-he-dao-tao').value;
 
-      // Build heDaoTaoMap từ localStorage — giống hệt TKB
-      heDaoTaoList = JSON.parse(localStorage.getItem('HE_DAO_TAO_CACHE')) || [];
-      heDaoTaoMap = {};
-      heDaoTaoList.forEach(item => {
-        heDaoTaoMap[item.id] = item.tenHe;
-      });
+      // Đảm bảo danh sách hệ đào tạo luôn sẵn sàng kể cả khi mở thẳng trang Admin
+      if (heDaoTaoList.length === 0) {
+        await loadHeDaoTaoFromAPI();
+      }
 
       if (!dotValue || !kiValue || !namValue) {
-        Toastify({ text: "Vui l\u00f2ng ch\u1ecdn \u0110\u1ee3t, K\u1ef3, N\u0103m h\u1ecdc", backgroundColor: "#f44336" }).showToast();
+        Toastify({ text: "Vui lòng chọn Đợt, Kỳ, Năm học", backgroundColor: "#f44336" }).showToast();
         return;
       }
 
@@ -802,6 +990,9 @@
             if (typeof row[key] === "string") {
               row[key] = row[key].normalize("NFC");
             }
+          }
+          if (row.he_dao_tao !== null && row.he_dao_tao !== undefined && String(row.he_dao_tao).trim() !== '') {
+            row.he_dao_tao = String(row.he_dao_tao).trim();
           }
           return row;
         });

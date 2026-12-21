@@ -86,6 +86,7 @@ const updateCoreInfo = async (records, performedBy) => {
             HeSoLopDong: record.HeSoLopDong,
             HeSoT7CN: record.HeSoT7CN,
             QuyChuan: record.QuyChuan,
+            he_dao_tao: record.he_dao_tao,
             fallbacksApplied: record.fallbacksApplied || [],
           },
         },
@@ -97,6 +98,7 @@ const updateCoreInfo = async (records, performedBy) => {
         version: newVersion,
         QuyChuan: record.QuyChuan,
         HeSoLopDong: record.HeSoLopDong,
+        he_dao_tao: record.he_dao_tao,
         fallbacksApplied: record.fallbacksApplied || [],
       });
     }

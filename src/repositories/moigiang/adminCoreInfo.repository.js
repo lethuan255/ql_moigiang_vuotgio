@@ -49,6 +49,7 @@ const updateRecord = async (record, trx = null) => {
       HeSoLopDong= ?,
       HeSoT7CN   = ?,
       QuyChuan   = ?,
+      he_dao_tao = COALESCE(?, he_dao_tao),
       version    = version + 1
     WHERE ID = ? AND version = ?
   `;
@@ -64,6 +65,7 @@ const updateRecord = async (record, trx = null) => {
     record.HeSoLopDong,
     record.HeSoT7CN,
     record.QuyChuan,
+    record.he_dao_tao ?? null,
     record.id,
     record.version,
   ];
