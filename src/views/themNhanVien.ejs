@@ -325,7 +325,9 @@
 
           <div class="col-md-3 input-wrapper">
             <label for="LyDo" class="form-label">Lý do miễn giảm</label>
-            <select class="form-select" name="LyDo" id="LyDo" onchange="layPhanTramTuLyDo()"></select>
+            <select class="form-select" name="LyDo" id="LyDo" onchange="layPhanTramTuLyDo()">
+              <option value="">Không miễn giảm</option>
+            </select>
           </div>
 
           <div class="col-md-3 input-wrapper">
@@ -749,17 +751,32 @@
           if (!lyDoSelect) return;
           lyDoSelect.innerHTML = "";
 
-          if (data && data.lydo) {
-            data.lydo.forEach((item) => {
-              const option = document.createElement("option");
-              option.value = item.LyDo;
-              option.textContent = item.LyDo;
-              lyDoSelect.appendChild(option);
-            });
+          const lydoList = data && Array.isArray(data.lydo) ? data.lydo : [];
+          const hasNoneOption = lydoList.some(
+            (item) =>
+              Number(item.PhanTramMienGiam) === 0 ||
+              !String(item.LyDo || "").trim()
+          );
+
+          if (!hasNoneOption) {
+            const noneOption = document.createElement("option");
+            noneOption.value = "";
+            noneOption.textContent = "Không miễn giảm";
+            lyDoSelect.appendChild(noneOption);
           }
+
+          lydoList.forEach((item) => {
+            const option = document.createElement("option");
+            option.value = item.LyDo;
+            option.textContent = item.LyDo;
+            lyDoSelect.appendChild(option);
+          });
           layPhanTramTuLyDo();
         })
-        .catch((error) => console.error("Error fetching ly do:", error));
+        .catch((error) => {
+          console.error("Error fetching ly do:", error);
+          layPhanTramTuLyDo();
+        });
     }
 
     function layPhanTramTuLyDo() {
