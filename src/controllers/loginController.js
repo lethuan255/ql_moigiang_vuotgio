@@ -1,3 +1,4 @@
+const crypto = require("crypto");
 const pool = require("../config/Pool");
 require("dotenv").config();
 const bcrypt = require("bcrypt");
@@ -85,7 +86,7 @@ const login = async (req, res) => {
 
     // 2. Issue Refresh Token
     const refreshToken = jwt.sign(
-      { userId: user.id_User },
+      { userId: user.id_User, jti: crypto.randomUUID() },
       JWT_REFRESH_SECRET,
       { expiresIn: "30d" }
     );
