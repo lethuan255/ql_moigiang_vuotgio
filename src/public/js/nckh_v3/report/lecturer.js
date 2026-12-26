@@ -213,7 +213,7 @@
 
       const esc = helpers().escapeHtml;
       const fmt = helpers().formatHours;
-      const date = (val) => val ? new Date(val).toLocaleDateString("vi-VN") : "-";
+      const date = (val) => helpers().formatDate(val) || "-";
 
       const totalLecturerHours = records.reduce((sum, r) => sum + Number(r.soTietGiangVien || 0), 0);
       const totalProjectHours = records.reduce((sum, r) => sum + Number(r.tongSoTietCongTrinh || 0), 0);

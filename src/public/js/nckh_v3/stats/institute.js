@@ -114,7 +114,7 @@
       const recordRows = records.length
         ? records.map((row) => {
           index += 1;
-          const ngayNghiemThu = row.ngayNghiemThu ? new Date(row.ngayNghiemThu).toLocaleDateString("vi-VN") : "-";
+          const ngayNghiemThu = window.NCKH_V3_STATS.helpers.formatDate(row.ngayNghiemThu) || "-";
           return `<tr><td>${index}</td><td>${esc(row.loaiNckhLabel || row.loaiNckh || "N/A")}</td><td>${esc(row.phanLoai || "-")}</td><td class="text-start">${esc(row.tenCongTrinh)}</td><td class="text-start">${esc(row.tacGiaChinh)}</td><td class="text-start">${esc(row.thanhVien || "-")}</td><td>${esc(row.maSo || "-")}</td><td>${esc(ngayNghiemThu)}</td><td>${fmt(row.tongSoTietCongTrinh)}</td></tr>`;
         }).join("")
         : '<tr><td colspan="9" class="text-muted">Không có công trình</td></tr>';

@@ -334,6 +334,10 @@
 
   function formatDate(value) {
     if (!value) return "";
+    if (typeof value === "string") {
+      const match = value.trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (match) return `${match[3]}/${match[2]}/${match[1]}`;
+    }
     const date = new Date(value);
     if (isNaN(date.getTime())) return value;
     const d = String(date.getDate()).padStart(2, "0");
@@ -549,9 +553,16 @@
 
   function toInputDate(value) {
     if (!value) return "";
+    if (typeof value === "string") {
+      const trimmed = value.trim();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return trimmed;
+    }
     const date = new Date(value);
     if (Number.isNaN(date.getTime())) return String(value).slice(0, 10);
-    return date.toISOString().slice(0, 10);
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, "0");
+    const d = String(date.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
   }
 
   function editField(label, id, value, type = "text", extra = "") {

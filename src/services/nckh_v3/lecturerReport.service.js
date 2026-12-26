@@ -1,5 +1,6 @@
 const createPoolConnection = require("../../config/databasePool");
 const { STATS_SCOPE, normalizeStatsScope } = require("../../config/nckh_v3/statsScope");
+const { toDateOnlyString } = require("../../utils/dateOnly");
 
 /**
  * The 8 NCKH types in official order.
@@ -175,6 +176,8 @@ async function getLecturerReportData(lecturerId, namHocParam, scope = STATS_SCOP
       }
       recordsByType[r.loaiNckh].push({
         ...r,
+        ngayNghiemThu: toDateOnlyString(r.ngayNghiemThu),
+        ngayQuyetDinh: toDateOnlyString(r.ngayQuyetDinh),
         soTietGiangVien: Number(r.soTietGiangVien || 0),
         tongSoTiet: Number(r.tongSoTiet || 0),
         participants: participantsByNckhId[r.nckhId] || [],

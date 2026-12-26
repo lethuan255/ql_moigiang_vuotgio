@@ -5,6 +5,7 @@ const statsService = require("./stats.service");
 const detailStatsService = require("./detailStats.service");
 const { STATS_SCOPE } = require("../../config/nckh_v3/statsScope");
 const { NCKH_TYPE_OPTIONS } = require("../../config/nckh_v3/types");
+const { formatDateOnlyVN } = require("../../utils/dateOnly");
 
 const resolveExportYearFilter = (namHoc, options = {}) => {
   const hasRange = Boolean(String(options.namHocFrom || "").trim() || String(options.namHocTo || "").trim());
@@ -693,13 +694,7 @@ class ExportService {
   }
 
   _formatDetailDate(value) {
-    if (!value) return "";
-    const d = new Date(value);
-    if (Number.isNaN(d.getTime())) return String(value);
-    const day = String(d.getDate()).padStart(2, "0");
-    const month = String(d.getMonth() + 1).padStart(2, "0");
-    const year = d.getFullYear();
-    return `${day}/${month}/${year}`;
+    return formatDateOnlyVN(value);
   }
 
   _formatDetailExcelValue(col, record, rowIndex) {

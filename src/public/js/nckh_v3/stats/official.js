@@ -31,7 +31,7 @@
   const helpers = () => window.NCKH_V3_STATS.helpers;
   const escape = (value) => helpers().escapeHtml(value);
   const hours = (value) => helpers().formatHours(value);
-  const date = (value) => value ? new Date(value).toLocaleDateString("vi-VN") : "-";
+  const date = (value) => helpers().formatDate(value) || "-";
   const normalizeText = (value) => String(value || "")
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")

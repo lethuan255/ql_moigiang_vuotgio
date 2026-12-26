@@ -5,6 +5,7 @@ const statsService = require("./stats.service");
 const { NCKH_TYPE_OPTIONS, getTypeByValue } = require("../../config/nckh_v3/types");
 const { getDetailColumns } = require("../../config/nckh_v3/detailFields");
 const { STATS_SCOPE, normalizeStatsScope } = require("../../config/nckh_v3/statsScope");
+const { toDateOnlyString } = require("../../utils/dateOnly");
 
 const round2 = (value) => Math.round((Number(value) + Number.EPSILON) * 100) / 100;
 
@@ -175,8 +176,8 @@ const mapDetailRecord = (row, participantRows, { safeKhoaId, safeLecturerId }) =
     thuocNhiemVu: row.thuoc_nhiem_vu || "",
     linhVucNghienCuu: row.linh_vuc_nghien_cuu || "",
     soQuyetDinh: row.so_quyet_dinh || "",
-    ngayQuyetDinh: row.ngay_quyet_dinh || null,
-    ngayNghiemThu: row.ngay_nghiem_thu || null,
+    ngayQuyetDinh: toDateOnlyString(row.ngay_quyet_dinh),
+    ngayNghiemThu: toDateOnlyString(row.ngay_nghiem_thu),
     xepLoai: row.xep_loai || "",
     coQuanChuTri: row.co_quan_chu_tri || "",
     coQuanChuQuan: row.co_quan_chu_quan || "",

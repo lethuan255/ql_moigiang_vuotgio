@@ -3,6 +3,7 @@ const LogService = require("../logService");
 
 const { NCKH_TYPE_OPTIONS } = require("../../config/nckh_v3/types");
 const { validateApprovalValue } = require("../../validators/nckh_v3/approval.validator");
+const { toDateOnlyString } = require("../../utils/dateOnly");
 
 const nckhChungRepo = require("../../repositories/nckh_v3/nckhChung.repo");
 const nckhSoTietRepo = require("../../repositories/nckh_v3/nckhSoTiet.repo");
@@ -143,7 +144,7 @@ const toSummaryRecord = (row) => {
     tenCongTrinh: row.ten_cong_trinh || "",
     maSo: row.ma_so || "",
     xepLoai: row.xep_loai || "",
-    ngayNghiemThu: row.ngay_nghiem_thu || null,
+    ngayNghiemThu: toDateOnlyString(row.ngay_nghiem_thu),
     tenTapChi: row.ten_tap_chi || null,
     issnIsbn: row.issn_isbn || null,
     doi: row.doi || null,
@@ -258,7 +259,7 @@ const detail = async (id) => {
       tenCongTrinh: main.ten_cong_trinh || "",
       maSo: main.ma_so || "",
       xepLoai: main.xep_loai || "",
-      ngayNghiemThu: main.ngay_nghiem_thu || null,
+      ngayNghiemThu: toDateOnlyString(main.ngay_nghiem_thu),
       namHoc: main.nam_hoc,
       tongSoTiet: round2(Number(main.tong_so_tiet || 0)),
       khoaDuyet: Number(main.khoa_duyet || 0),
@@ -283,7 +284,7 @@ const detail = async (id) => {
       kinhPhiNamHai: main.kinh_phi_nam_hai || null,
       kinhPhiNamBa: main.kinh_phi_nam_ba || null,
       nguonKinhPhi: main.nguon_kinh_phi || null,
-      ngayQuyetDinh: main.ngay_quyet_dinh || null,
+      ngayQuyetDinh: toDateOnlyString(main.ngay_quyet_dinh),
       thuocDeTai: main.thuoc_de_tai || null,
       fileMinhChung: main.file_minh_chung || null,
       participants: participants.map((item) => ({

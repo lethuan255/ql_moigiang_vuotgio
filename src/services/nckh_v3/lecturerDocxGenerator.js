@@ -14,6 +14,8 @@ const {
   PageOrientation,
 } = require("docx");
 
+const { formatDateOnlyVN } = require("../../utils/dateOnly");
+
 const FONT_FAMILY = "Times New Roman";
 
 // Chuyển chuỗi tiếng Việt có dấu thành không dấu (giữ nguyên hoa/thường cho tên tác giả bài báo)
@@ -47,13 +49,7 @@ function formatHoursNumber(val) {
 
 // Định dạng ngày dd/mm/yyyy
 function formatDate(d) {
-  if (!d) return "";
-  const date = new Date(d);
-  if (isNaN(date.getTime())) return String(d);
-  const day = String(date.getDate()).padStart(2, "0");
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const year = date.getFullYear();
-  return `${day}/${month}/${year}`;
+  return formatDateOnlyVN(d);
 }
 
 // Kiểu viền bảng

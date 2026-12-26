@@ -1,4 +1,5 @@
 const { NCKH_TYPE_OPTIONS } = require("../../config/nckh_v3/types");
+const { toDateOnlyString } = require("../../utils/dateOnly");
 
 const round2 = (value) => Math.round((Number(value) + Number.EPSILON) * 100) / 100;
 
@@ -52,7 +53,7 @@ const mapCommonRecordRow = (row) => ({
   namHoc: row.nam_hoc || "",
   tongSoTietCongTrinh: round2(Number(row.tong_so_tiet || 0)),
   tongSoTietCongTrinhAll: round2(Number(row.tong_so_tiet_all ?? row.tong_so_tiet ?? 0)),
-  ngayNghiemThu: row.ngay_nghiem_thu || null,
+  ngayNghiemThu: toDateOnlyString(row.ngay_nghiem_thu),
   xepLoai: row.xep_loai || null,
   maSo: row.ma_so || null,
   tenTapChi: row.ten_tap_chi || null,

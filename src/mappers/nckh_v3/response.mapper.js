@@ -1,3 +1,5 @@
+const { toDateOnlyString } = require("../../utils/dateOnly");
+
 const round2 = (value) => Math.round((Number(value) + Number.EPSILON) * 100) / 100;
 
 const mapDetailResponse = (mainRow, participantRows) => ({
@@ -9,7 +11,7 @@ const mapDetailResponse = (mainRow, participantRows) => ({
   tongSoTiet: round2(Number(mainRow.tong_so_tiet || 0)),
   khoaDuyet: Number(mainRow.khoa_duyet || 0),
   vienNcDuyet: Number(mainRow.vien_nc_duyet || 0),
-  ngayNghiemThu: mainRow.ngay_nghiem_thu,
+  ngayNghiemThu: toDateOnlyString(mainRow.ngay_nghiem_thu),
   xepLoai: mainRow.xep_loai,
   maSo: mainRow.ma_so,
   soQuyetDinh: mainRow.so_quyet_dinh,
@@ -32,7 +34,7 @@ const mapDetailResponse = (mainRow, participantRows) => ({
   kinhPhiNamHai: mainRow.kinh_phi_nam_hai,
   kinhPhiNamBa: mainRow.kinh_phi_nam_ba,
   nguonKinhPhi: mainRow.nguon_kinh_phi,
-  ngayQuyetDinh: mainRow.ngay_quyet_dinh,
+  ngayQuyetDinh: toDateOnlyString(mainRow.ngay_quyet_dinh),
   thuocDeTai: mainRow.thuoc_de_tai || null,
   fileMinhChung: mainRow.file_minh_chung || null,
   createdAt: mainRow.created_at,
@@ -58,7 +60,7 @@ const mapListResponse = (rows) => rows.map((row) => ({
   tongSoTiet: round2(Number(row.tong_so_tiet || 0)),
   khoaDuyet: Number(row.khoa_duyet || 0),
   vienNcDuyet: Number(row.vien_nc_duyet || 0),
-  ngayNghiemThu: row.ngay_nghiem_thu,
+  ngayNghiemThu: toDateOnlyString(row.ngay_nghiem_thu),
   xepLoai: row.xep_loai,
   maSo: row.ma_so,
   fileMinhChung: row.file_minh_chung || null,

@@ -12,6 +12,7 @@ const validator = require("../../validators/nckh_v3/typeInput.validator");
 const quyDinhService = require("./quyDinh.service");
 const NCKHImportStrategyFactory = require("./import/strategy.factory");
 const NCKHSaveService = require("./import/save.service");
+const { toDateOnlyString } = require("../../utils/dateOnly");
 
 const HOI_DONG_ROLES = new Set(["chu_tich", "phan_bien", "uy_vien"]);
 
@@ -75,7 +76,7 @@ const createTypeInputService = ({ loaiNckh, mode, logLabel }) => {
         phanLoai: valueOrCurrent("phanLoai", current.phan_loai),
         namHoc: valueOrCurrent("namHoc", current.nam_hoc),
         tongSoTiet: valueOrCurrent("tongSoTiet", current.tong_so_tiet),
-        ngayNghiemThu: valueOrCurrent("ngayNghiemThu", current.ngay_nghiem_thu),
+        ngayNghiemThu: hasField("ngayNghiemThu") ? incomingPayload.ngayNghiemThu : toDateOnlyString(current.ngay_nghiem_thu),
         xepLoai: valueOrCurrent("xepLoai", current.xep_loai),
         maSo: valueOrCurrent("maSo", current.ma_so),
         soQuyetDinh: valueOrCurrent("soQuyetDinh", current.so_quyet_dinh),
@@ -98,7 +99,7 @@ const createTypeInputService = ({ loaiNckh, mode, logLabel }) => {
         kinhPhiNamHai: valueOrCurrent("kinhPhiNamHai", current.kinh_phi_nam_hai),
         kinhPhiNamBa: valueOrCurrent("kinhPhiNamBa", current.kinh_phi_nam_ba),
         nguonKinhPhi: valueOrCurrent("nguonKinhPhi", current.nguon_kinh_phi),
-        ngayQuyetDinh: valueOrCurrent("ngayQuyetDinh", current.ngay_quyet_dinh),
+        ngayQuyetDinh: hasField("ngayQuyetDinh") ? incomingPayload.ngayQuyetDinh : toDateOnlyString(current.ngay_quyet_dinh),
         thuocDeTai: valueOrCurrent("thuocDeTai", current.thuoc_de_tai),
         soNamThucHien: valueOrCurrent("soNamThucHien", currentDuration),
       };
