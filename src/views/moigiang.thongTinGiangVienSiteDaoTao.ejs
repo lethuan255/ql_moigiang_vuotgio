@@ -1114,8 +1114,13 @@
           }
           return response.json(); // Chuyển đổi phản hồi thành JSON
         })
-        .then((data) => {
+        .then(async (data) => {
           // console.log('Dữ liệu phản hồi từ server:', data);
+          try {
+            await loadData();
+          } catch (reloadError) {
+            console.error("Không thể tải lại bảng sau khi cập nhật:", reloadError);
+          }
           Swal.fire({
             title: 'Thông báo',
             html: data.message,
@@ -1199,6 +1204,12 @@
             more.textContent = `Còn ${skippedRows.length - 50} dòng; xem phản hồi API để lấy danh sách đầy đủ.`;
             resultContent.appendChild(more);
           }
+        }
+
+        try {
+          await loadData();
+        } catch (reloadError) {
+          console.error("Không thể tải lại bảng sau khi lưu:", reloadError);
         }
 
         // Hiển thị thông báo theo message từ server

@@ -1675,6 +1675,10 @@
 
               const messageWithLineBreaks = data.message.replace(/\n/g, "<br>");
 
+              if (thongBao === "success") {
+                document.getElementById("infoDoAn")?.click();
+              }
+
               Swal.fire({
                 title: "Thông báo",
                 html: messageWithLineBreaks,

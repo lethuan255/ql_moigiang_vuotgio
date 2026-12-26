@@ -391,6 +391,7 @@
               )}&checkOrder=${encodeURIComponent(checkOrder)}`,
               {
                 method: "GET",
+                cache: "no-store",
                 headers: {
                   "Content-Type": "application/json",
                 },
@@ -402,6 +403,12 @@
             }
 
             const data = await response.json();
+
+            globalData = {};
+            ["checkAllKhoa", "checkAllDaoTao", "checkAllHocVien"].forEach((id) => {
+              const el = document.getElementById(id);
+              if (el) el.checked = false;
+            });
 
             // Xóa dữ liệu cũ trong bảng
             const tbody = dataTable.querySelector("tbody");
@@ -714,6 +721,9 @@
             return response.json(); // Chuyển đổi phản hồi thành JSON
           })
           .then((data) => {
+            // Hiển thị lại bảng ngay sau khi cập nhật thành công
+            document.getElementById("viewDataBtnDetail")?.click();
+
             // Hiển thị thông báo từ server
             const messageWithLineBreaks = data.message.replace(/\n/g, "<br>");
 
@@ -724,9 +734,6 @@
               confirmButtonText: "OK",
               width: "auto", // Tự động điều chỉnh chiều rộng
               padding: "20px", // Giữ khoảng cách cho nội dung
-            }).then(() => {
-              // Hiển thị lại bảng
-              viewDataBtnDetail.click();
             });
           })
           .catch((error) => {

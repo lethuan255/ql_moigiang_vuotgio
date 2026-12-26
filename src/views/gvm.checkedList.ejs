@@ -375,6 +375,7 @@
             `/api/gvm/checked-list/data?khoa=${encodeURIComponent(khoa)}`,
             {
               method: "GET",
+              cache: "no-store",
               headers: { "Content-Type": "application/json" },
             }
           );
@@ -394,6 +395,10 @@
         const dataTable = document.getElementById("dataTable");
 
         const tbody = dataTable.querySelector("tbody");
+
+        globalData = {};
+        const checkAllHocVien = document.getElementById("checkAllHocVien");
+        if (checkAllHocVien) checkAllHocVien.checked = false;
 
         console.log("table = ", dataTable);
 
@@ -583,7 +588,10 @@
             }
             return response.json(); // Chuyển đổi phản hồi thành JSON
           })
-          .then((data) => {
+          .then(async (data) => {
+            // Hiển thị lại bảng ngay sau khi cập nhật thành công
+            await getCheckedListData();
+
             // Hiển thị thông báo từ server
             const messageWithLineBreaks = data.message.replace(/\n/g, "<br>");
 
@@ -594,9 +602,6 @@
               confirmButtonText: "OK",
               width: "auto", // Tự động điều chỉnh chiều rộng
               padding: "20px", // Giữ khoảng cách cho nội dung
-            }).then(() => {
-              // Hiển thị lại bảng
-              getCheckedListData();
             });
           })
           .catch((error) => {

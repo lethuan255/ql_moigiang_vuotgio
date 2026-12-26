@@ -379,6 +379,7 @@
             )}`,
             {
               method: "GET",
+              cache: "no-store",
               headers: { "Content-Type": "application/json" },
             }
           );
@@ -406,6 +407,10 @@
           console.error("Không tìm thấy tbody trong bảng!");
           return;
         }
+
+        globalData = {};
+        const checkAllKhoa = document.getElementById("checkAllKhoa");
+        if (checkAllKhoa) checkAllKhoa.checked = false;
 
         if (data.length == 0) {
           tbody.innerHTML = `
@@ -482,7 +487,7 @@
             const tinhTrangGiangDay = document.createElement("input");
             tinhTrangGiangDay.type = "checkbox";
             tinhTrangGiangDay.name = "tinhTrangGiangDay";
-            tinhTrangGiangDay.checked = item.hoc_vien_duyet; // Kiểm tra trạng thái duyệt
+            tinhTrangGiangDay.checked = Boolean(item.TinhTrangGiangDay); // Kiểm tra trạng thái ngừng giảng dạy
             tinhTrangGiangDay.onchange = () => updateCheckAll(); // Gọi hàm khi checkbox thay đổi
 
             tinhTrangGiangDayTd.appendChild(tinhTrangGiangDay);
@@ -533,7 +538,10 @@
             }
             return response.json(); // Chuyển đổi phản hồi thành JSON
           })
-          .then((data) => {
+          .then(async (data) => {
+            // Hiển thị lại bảng ngay sau khi cập nhật thành công
+            await getStoppedTeachingData();
+
             // Hiển thị thông báo từ server
             const messageWithLineBreaks = data.message.replace(/\n/g, "<br>");
 
