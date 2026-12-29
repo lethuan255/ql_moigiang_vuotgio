@@ -1,5 +1,6 @@
 const giangDayService = require("../../services/save_moigiang/giangDay.service");
 const { transformDoAnData } = require("../../services/save_moigiang/datn.service");
+const { getSoTietTKB } = require("../../services/vuotgio_v2/excel/utils/sdo-data.helpers");
 const kthpRepo = require("./kthp.repo");
 
 const buildKhoaFilter = (khoa, field, params) => {
@@ -370,22 +371,31 @@ const getDuLieuThoTongHop = async (connection, { namHoc, khoa, requireApproval =
 
     // Lấy dữ liệu giảng dạy (Dự kiến: từ Quy Chuẩn, Chính thức: từ giangday)
     let gdMap;
+    let gdLLMap;
     if (isDuKien) {
         // DỰ KIẾN: Xử lý từ quychuan
         const virtualData = await getVirtualGiangDay(connection, namHoc, true);
         gdMap = new Map();
+        gdLLMap = new Map();
         for (const item of virtualData) {
             if (!item.id_User || !lecturerIds.includes(Number(item.id_User))) continue;
-            const current = gdMap.get(Number(item.id_User)) || 0;
-            gdMap.set(Number(item.id_User), current + (parseFloat(item.QuyChuan) || 0));
+            const idUser = Number(item.id_User);
+            const current = gdMap.get(idUser) || 0;
+            gdMap.set(idUser, current + (parseFloat(item.QuyChuan) || 0));
+            const currentLL = gdLLMap.get(idUser) || 0;
+            gdLLMap.set(idUser, currentLL + getSoTietTKB(item));
         }
     } else {
         // CHÍNH THỨC: Lấy trực tiếp từ giangday
         const [gd] = await connection.execute(
-            `SELECT id_User, SUM(QuyChuan) as total FROM giangday WHERE NamHoc = ? AND id_User IN (${placeholders}) GROUP BY id_User`,
+            `SELECT id_User, SUM(QuyChuan) as total, SUM(COALESCE(LenLop, SoTietCTDT, 0)) as total_ll
+             FROM giangday
+             WHERE NamHoc = ? AND id_User IN (${placeholders})
+             GROUP BY id_User`,
             [namHoc, ...lecturerIds]
         );
         gdMap = new Map(gd.map(r => [r.id_User, r.total]));
+        gdLLMap = new Map(gd.map(r => [r.id_User, r.total_ll]));
     }
 
     // Query gộp dữ liệu từ các nguồn khác
@@ -405,7 +415,13 @@ const getDuLieuThoTongHop = async (connection, { namHoc, khoa, requireApproval =
     const approvedCondLNQC = requireApproval ? "AND khoa_duyet = 1 AND dao_tao_duyet = 1" : "";
     const approvedCondHDTQ = requireApproval ? "AND khoa_duyet = 1 AND dao_tao_duyet = 1" : "";
     
-    const [lnqc] = await connection.execute(queryDetails('vg_lop_ngoai_quy_chuan', 'nam_hoc', approvedCondLNQC), [namHoc, ...lecturerIds]);
+    const [lnqc] = await connection.execute(
+        `SELECT id_User, SUM(quy_chuan) as total, SUM(COALESCE(ll, so_tiet_ctdt, 0)) as total_ll
+         FROM vg_lop_ngoai_quy_chuan
+         WHERE nam_hoc = ? AND id_User IN (${placeholders}) ${approvedCondLNQC}
+         GROUP BY id_User`,
+        [namHoc, ...lecturerIds]
+    );
     const kthp = await kthpRepo.getTotalsByUserIds(connection, {
         namHoc,
         ids: lecturerIds,
@@ -415,6 +431,7 @@ const getDuLieuThoTongHop = async (connection, { namHoc, khoa, requireApproval =
     const doAnRows = await getDoAnRowsByMode(connection, { namHoc, isDuKien });
 
     const lnqcMap = new Map(lnqc.map(r => [r.id_User, r.total]));
+    const lnqcLLMap = new Map(lnqc.map(r => [r.id_User, r.total_ll]));
     const kthpMap = new Map(kthp.map(r => [r.id_User, r.total]));
     const daMap = new Map();
     for (const row of doAnRows) {
@@ -425,14 +442,27 @@ const getDuLieuThoTongHop = async (connection, { namHoc, khoa, requireApproval =
     }
     const hdtqMap = new Map(hdtq.map(r => [r.id_User, r.total]));
 
-    return lecturers.map(l => ({
-        ...l,
-        soTietGiangDay: parseFloat(gdMap.get(l.id_User)) || 0,
-        soTietNgoaiQC: parseFloat(lnqcMap.get(l.id_User)) || 0,
-        soTietKTHP: parseFloat(kthpMap.get(l.id_User)) || 0,
-        soTietDoAn: parseFloat(daMap.get(l.id_User)) || 0,
-        soTietHDTQ: parseFloat(hdtqMap.get(l.id_User)) || 0
-    })).filter(l => l.soTietGiangDay > 0 || l.soTietNgoaiQC > 0 || l.soTietKTHP > 0 || l.soTietDoAn > 0 || l.soTietHDTQ > 0);
+    const round2 = (v) => Math.round((Number(v || 0) + Number.EPSILON) * 100) / 100;
+
+    return lecturers.map(l => {
+        const soTietGiangDay = parseFloat(gdMap.get(l.id_User)) || 0;
+        const soTietNgoaiQC = parseFloat(lnqcMap.get(l.id_User)) || 0;
+        const soTietKTHP = parseFloat(kthpMap.get(l.id_User)) || 0;
+        const soTietDoAn = parseFloat(daMap.get(l.id_User)) || 0;
+        const soTietHDTQ = parseFloat(hdtqMap.get(l.id_User)) || 0;
+        const soTietLL = round2((parseFloat(gdLLMap.get(l.id_User)) || 0) + (parseFloat(lnqcLLMap.get(l.id_User)) || 0));
+        const soTietThucGiang = round2(soTietLL + soTietKTHP + soTietDoAn);
+        return {
+            ...l,
+            soTietGiangDay,
+            soTietNgoaiQC,
+            soTietLL,
+            soTietKTHP,
+            soTietDoAn,
+            soTietHDTQ,
+            soTietThucGiang
+        };
+    }).filter(l => l.soTietGiangDay > 0 || l.soTietNgoaiQC > 0 || l.soTietKTHP > 0 || l.soTietDoAn > 0 || l.soTietHDTQ > 0);
 };
 
 const getChuNhiemKhoaByKhoa = async (connection, maKhoa) => {

@@ -14,6 +14,27 @@
 const createPoolConnection = require("../../config/databasePool");
 const snapshotRepo = require("../../repositories/vuotgio_v2/soTietTongHop.repo");
 const dataLockRepo = require("../../repositories/vuotgio_v2/dataLock.repo");
+const { getSoTietTKB } = require("./excel/utils/sdo-data.helpers");
+
+const round2 = (v) => Math.round((Number(v || 0) + Number.EPSILON) * 100) / 100;
+
+/**
+ * Đảm bảo snapshot cũ (chưa lưu top-level soTietLL/soTietThucGiang) vẫn trả đủ
+ * số tiết thực giảng = TKB (LL) + KTHP + ĐATN từ dữ liệu raw đã lưu.
+ */
+const enrichSnapshotThucGiang = (sdo) => {
+    if (!sdo) return sdo;
+    const hasRaw = sdo.raw && (Array.isArray(sdo.raw.giangDay) || Array.isArray(sdo.raw.lopNgoaiQC));
+    const soTietLL = hasRaw
+        ? round2(
+            [...(sdo.raw.giangDay || []), ...(sdo.raw.lopNgoaiQC || [])]
+                .reduce((sum, r) => sum + getSoTietTKB(r), 0)
+        )
+        : round2(sdo.soTietLL);
+    sdo.soTietLL = soTietLL;
+    sdo.soTietThucGiang = round2(soTietLL + (Number(sdo.soTietKTHP) || 0) + (Number(sdo.soTietDoAn) || 0));
+    return sdo;
+};
 
 // ============================================================
 // Helper
@@ -110,7 +131,7 @@ const getSnapshotSDOList = async (namHoc, khoa) => {
             if (row.isKhoa !== undefined) {
                 sdo.isKhoa = row.isKhoa;
             }
-            return sdo;
+            return enrichSnapshotThucGiang(sdo);
         });
 
         // 4. Lọc theo khoa nếu cần
@@ -156,7 +177,7 @@ const getSnapshotSDOByUser = async (namHoc, idUser) => {
             const row = await snapshotRepo.getLatestByUser(connection, namHoc, numId);
             if (row) {
                 const sdo = parseChiTiet(row.chi_tiet);
-                return sdo || null;
+                return sdo ? enrichSnapshotThucGiang(sdo) : null;
             }
         }
 
@@ -169,7 +190,7 @@ const getSnapshotSDOByUser = async (namHoc, idUser) => {
                 String(sdo.id_User) === String(idUser) ||
                 String(sdo.giangVien || '').trim().toLowerCase() === targetStr
             )) {
-                return sdo;
+                return enrichSnapshotThucGiang(sdo);
             }
         }
 

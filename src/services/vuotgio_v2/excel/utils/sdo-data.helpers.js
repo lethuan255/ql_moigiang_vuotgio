@@ -6,6 +6,25 @@ const toNum = (v) => {
   return Number.isFinite(n) ? n : 0;
 };
 
+const firstDefined = (...vals) =>
+  vals.find((v) => v !== null && v !== undefined && v !== "");
+
+// Số tiết theo TKB ưu tiên LL (quychuan.LL, giangday.LenLop, vg_lop_ngoai_quy_chuan.ll)
+// để tránh bị chặn bởi so_tiet_ctdt = 0 ở LNQC hoặc null ở quychuan/giangday.
+const getSoTietTKB = (r) =>
+  toNum(
+    firstDefined(
+      r?.LL,
+      r?.LenLop,
+      r?.ll,
+      r?.len_lop,
+      r?.SoTietCTDT,
+      r?.so_tiet_ctdt,
+      r?.SoTiet,
+      r?.so_tiet
+    )
+  );
+
 const normDate = (v) => {
   if (!v) return "";
   const d = new Date(v);
@@ -41,7 +60,7 @@ const mapA1Row = (r) => {
       toNum(r.SoTC ?? r.so_tc),
       r.Lop || r.lop || r.ten_lop || r.lop_hoc_phan || "",
       doiTuongLabel,
-      toNum(r.SoTietCTDT ?? r.so_tiet_ctdt ?? r.SoTiet ?? r.so_tiet ?? r.ll),
+      getSoTietTKB(r),
       toNum(r.QuyChuan ?? r.quy_chuan),
     ],
   };
@@ -200,6 +219,7 @@ const numberRows = (rows) =>
 
 module.exports = {
   toNum,
+  getSoTietTKB,
   normDate,
   classifyHeDaoTao,
   vungMienLabel,

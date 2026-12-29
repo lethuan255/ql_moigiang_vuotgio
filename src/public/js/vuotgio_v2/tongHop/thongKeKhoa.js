@@ -163,6 +163,17 @@ function escapeHtml(text) {
         .replace(/'/g, '&#39;');
 }
 
+function getThucGiang(row) {
+    if (row?.soTietThucGiang !== null && row?.soTietThucGiang !== undefined) {
+        return Number(row.soTietThucGiang) || 0;
+    }
+    return (Number(row?.soTietLL) || 0) + (Number(row?.soTietKTHP) || 0) + (Number(row?.soTietDoAn) || 0);
+}
+
+function getThucGiangTooltip(soTietLL, soTietKTHP, soTietDoAn) {
+    return `TKB (LL): ${fmt(soTietLL)} + KTHP: ${fmt(soTietKTHP)} + ĐATN: ${fmt(soTietDoAn)}`;
+}
+
 /* ════════════════════════════════════════════
    Load dữ liệu từ API
 ════════════════════════════════════════════ */
@@ -332,6 +343,8 @@ function renderFacultyStatistics(rows, namHoc) {
             Number(row.phanTramMienGiam) > 0 ? `Miễn giảm ${row.phanTramMienGiam}%` : '',
             row.lyDoMienGiam ? String(row.lyDoMienGiam).trim() : '',
         ].filter(Boolean).join(' - ');
+        const thucGiangVal = getThucGiang(row);
+        const thucGiangTooltip = getThucGiangTooltip(row.soTietLL, row.soTietKTHP, row.soTietDoAn);
 
         return `
     <tr>
@@ -345,6 +358,7 @@ function renderFacultyStatistics(rows, namHoc) {
       <td class="num">${fmt(row.soTietDoAn)}</td>
       <td class="num">${fmt(row.soTietHDTQ)}</td>
       <td class="num">${fmt(row.soTietNCKH)}</td>
+      <td class="num thuc-giang" title="${escapeHtml(thucGiangTooltip)}">${fmt(thucGiangVal)}</td>
       <td class="num total">${fmt(row.tongThucHien)}</td>
       <td class="num">${fmt(row.thieuNCKH)}</td>
       <td class="num vuot">${fmt(row.tongVuot)}</td>
@@ -355,11 +369,19 @@ function renderFacultyStatistics(rows, namHoc) {
     const sumGroupField = (group, field) => group.rows.reduce((sum, row) => {
         const value = field === 'dinhMuc'
             ? row.dinhMucSauMienGiam ?? row.dinhMucChuan
-            : row[field];
+            : field === 'soTietThucGiang'
+                ? getThucGiang(row)
+                : row[field];
         return sum + (Number(value) || 0);
     }, 0);
 
-    const renderTotalRow = (group) => `
+    const renderTotalRow = (group) => {
+        const totalThucGiangTooltip = getThucGiangTooltip(
+            sumGroupField(group, 'soTietLL'),
+            sumGroupField(group, 'soTietKTHP'),
+            sumGroupField(group, 'soTietDoAn')
+        );
+        return `
     <tr class="faculty-total-row">
       <td colspan="2">Tổng cộng ${escapeHtml(group.code)} (${group.rows.length} giảng viên)</td>
       <td class="num">${fmt(sumGroupField(group, 'dinhMuc'))}</td>
@@ -370,11 +392,13 @@ function renderFacultyStatistics(rows, namHoc) {
       <td class="num">${fmt(sumGroupField(group, 'soTietDoAn'))}</td>
       <td class="num">${fmt(sumGroupField(group, 'soTietHDTQ'))}</td>
       <td class="num">${fmt(sumGroupField(group, 'soTietNCKH'))}</td>
+      <td class="num thuc-giang" title="${escapeHtml(totalThucGiangTooltip)}">${fmt(sumGroupField(group, 'soTietThucGiang'))}</td>
       <td class="num total">${fmt(sumGroupField(group, 'tongThucHien'))}</td>
       <td class="num">${fmt(sumGroupField(group, 'thieuNCKH'))}</td>
       <td class="num vuot">${fmt(sumGroupField(group, 'tongVuot'))}</td>
       <td class="num paid">${fmt(sumGroupField(group, 'thanhToan'))}</td>
     </tr>`;
+    };
 
     content.innerHTML = orderedGroups.map((group) => `
     <div class="faculty-group">
@@ -395,6 +419,7 @@ function renderFacultyStatistics(rows, namHoc) {
             <th>Đồ án</th>
             <th>TQTT</th>
             <th>NCKH</th>
+            <th title="Số tiết thực giảng = TKB (LL) + KTHP + ĐATN">Thực giảng</th>
             <th>Tổng thực hiện</th>
             <th>Thiếu NCKH</th>
             <th>Vượt giờ</th>
@@ -527,16 +552,18 @@ function renderLecturerDeclaration(idUser) {
 function showSkeletonRows() {
     const body = document.getElementById('tableBody');
     if (!body) return;
+    const colCount = currentTab === 'compact' ? 10 : 14;
     body.innerHTML = Array.from({ length: 5 })
-        .map(() => `<tr class="skeleton-row"><td colspan="13">&nbsp;</td></tr>`)
+        .map(() => `<tr class="skeleton-row"><td colspan="${colCount}">&nbsp;</td></tr>`)
         .join('');
 }
 
 function clearSkeletonRows() {
     const body = document.getElementById('tableBody');
     if (body) {
+        const colCount = currentTab === 'compact' ? 10 : 14;
         body.innerHTML =
-            '<tr><td colspan="13" class="text-center text-muted py-4">Không có dữ liệu</td></tr>';
+            `<tr><td colspan="${colCount}" class="text-center text-muted py-4">Không có dữ liệu</td></tr>`;
     }
 }
 
@@ -579,7 +606,7 @@ function renderTable(mode, data) {
     detailSpan.textContent = compact ? 'Tổng Chi Tiết' : 'Chi Tiết';
   }
 
-  const colCount = compact ? 9 : 13;
+  const colCount = compact ? 10 : 14;
 
   if (data.length === 0) {
     body.innerHTML =
@@ -591,6 +618,8 @@ function renderTable(mode, data) {
         const code = row.maKhoa || row.MaPhongBan || '';
         const maKhoaEncoded = encodeURIComponent(code);
         const color = getDeptColor(index);
+        const thucGiangVal = getThucGiang(row);
+        const thucGiangTooltip = getThucGiangTooltip(row.soTietLL, row.soTietKTHP, row.soTietDoAn);
 
         const detailCells = compact
             ? `<td class="num">${fmt(row.tongThucHien)}</td>`
@@ -612,6 +641,7 @@ function renderTable(mode, data) {
         </td>
         <td>${row.tongSoGV || 0}</td>
         ${detailCells}
+        <td class="num thuc-giang" title="${escapeHtml(thucGiangTooltip)}">${fmt(thucGiangVal)}</td>
         <td class="total">${fmt(row.tongThucHien)}</td>
         <td class="vuot">${fmt(row.tongVuot)}</td>
         <td class="paid">${fmt(row.thanhToan)}</td>
@@ -649,13 +679,20 @@ function renderFooter(data, summary) {
         tongSoGV: summary.tongSoGV || data.reduce((s, r) => s + (r.tongSoGV || 0), 0),
         soTietGiangDay: data.reduce((s, r) => s + (r.soTietGiangDay || 0), 0),
         soTietNgoaiQC: data.reduce((s, r) => s + (r.soTietNgoaiQC || 0), 0),
+        soTietLL: data.reduce((s, r) => s + (r.soTietLL || 0), 0),
         soTietKTHP: data.reduce((s, r) => s + (r.soTietKTHP || 0), 0),
         soTietDoAn: data.reduce((s, r) => s + (r.soTietDoAn || 0), 0),
         soTietHDTQ: data.reduce((s, r) => s + (r.soTietHDTQ || 0), 0),
+        soTietThucGiang: summary.tongThucGiang ?? data.reduce((s, r) => s + getThucGiang(r), 0),
         tongThucHien: summary.tongThucHien || data.reduce((s, r) => s + (r.tongThucHien || 0), 0),
         tongVuot: summary.tongVuot || data.reduce((s, r) => s + (r.tongVuot || 0), 0),
         thanhToan: summary.tongThanhToan || data.reduce((s, r) => s + (r.thanhToan || 0), 0),
     };
+    const totalThucGiangTooltip = getThucGiangTooltip(
+        totals.soTietLL,
+        totals.soTietKTHP,
+        totals.soTietDoAn
+    );
 
     const detailCells =
         currentTab === 'compact'
@@ -675,6 +712,7 @@ function renderFooter(data, summary) {
       </td>
       <td>${totals.tongSoGV}</td>
       ${detailCells}
+      <td class="thuc-giang" title="${escapeHtml(totalThucGiangTooltip)}">${fmt(totals.soTietThucGiang)}</td>
       <td class="total">${fmt(totals.tongThucHien)}</td>
       <td class="vuot">${fmt(totals.tongVuot)}</td>
       <td class="paid">${fmt(totals.thanhToan)}</td>

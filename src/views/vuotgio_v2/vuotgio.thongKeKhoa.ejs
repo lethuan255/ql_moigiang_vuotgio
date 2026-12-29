@@ -425,6 +425,7 @@
 
     .faculty-table tbody tr:hover td { background: #f8fafc; }
     .faculty-table .num { font-variant-numeric: tabular-nums; }
+    .faculty-table .thuc-giang { color: #0f766e; font-weight: 600; }
     .faculty-table .total { color: #1d4ed8; font-weight: 700; }
     .faculty-table .vuot { color: #b45309; font-weight: 700; }
     .faculty-table .paid { color: #047857; font-weight: 700; }
@@ -574,6 +575,7 @@
     }
 
     td.num { font-variant-numeric: tabular-nums; }
+    td.thuc-giang { font-weight: 600; color: #0f766e; }
     td.total { font-weight: 600; color: var(--primary); }
     td.vuot  { font-weight: 600; color: var(--accent-amber); }
     td.paid  { font-weight: 600; color: var(--accent-green); }
@@ -619,6 +621,7 @@
       color: var(--text-main);
     }
 
+    #mainTable tfoot td.thuc-giang { color: #0f766e; }
     #mainTable tfoot td.total { color: var(--primary); }
     #mainTable tfoot td.vuot  { color: var(--accent-amber); }
     #mainTable tfoot td.paid  { color: var(--accent-green); }
@@ -819,6 +822,7 @@
             <th rowspan="2" style="min-width:160px;">Khoa / Phòng</th>
             <th rowspan="2" style="width:50px;">Số GV</th>
             <th colspan="5" id="detailHeadSpan">Chi Tiết</th>
+            <th rowspan="2" style="width:90px;" title="Số tiết thực giảng = TKB (LL) + KTHP + ĐATN">Thực Giảng</th>
             <th rowspan="2" style="width:90px;">Thực Hiện</th>
             <th rowspan="2" style="width:80px;">Vượt Giờ</th>
             <th rowspan="2" style="width:90px;">VG Được Thanh Toán</th>
@@ -834,9 +838,9 @@
         </thead>
         <tbody id="tableBody">
           <!-- skeleton rows -->
-          <tr class="skeleton-row"><td colspan="13">&nbsp;</td></tr>
-          <tr class="skeleton-row"><td colspan="13">&nbsp;</td></tr>
-          <tr class="skeleton-row"><td colspan="13">&nbsp;</td></tr>
+          <tr class="skeleton-row"><td colspan="14">&nbsp;</td></tr>
+          <tr class="skeleton-row"><td colspan="14">&nbsp;</td></tr>
+          <tr class="skeleton-row"><td colspan="14">&nbsp;</td></tr>
         </tbody>
         <tfoot id="tableFoot"></tfoot>
       </table>
@@ -869,7 +873,7 @@
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.6.16/dist/sweetalert2.all.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 
-  <script src="/js/vuotgio_v2/tongHop/thongKeKhoa.js?v=20261216"></script>
+  <script src="/js/vuotgio_v2/tongHop/thongKeKhoa.js?v=20261229"></script>
 </body>
 
 </html>

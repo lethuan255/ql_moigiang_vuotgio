@@ -44,9 +44,11 @@ const getThongKeKhoa = async (namHoc, khoaId, isDuKien = false) => {
                     tongSoGV: 0,
                     soTietGiangDay: 0,
                     soTietNgoaiQC: 0,
+                    soTietLL: 0,
                     soTietKTHP: 0,
                     soTietDoAn: 0,
                     soTietHDTQ: 0,
+                    soTietThucGiang: 0,
                     soTietNCKH: 0,
                     tongThucHien: 0,
                     tongVuot: 0,
@@ -59,8 +61,8 @@ const getThongKeKhoa = async (namHoc, khoaId, isDuKien = false) => {
             const group = groupMap.get(unitCode);
             group.tongSoGV++;
             [
-                "soTietGiangDay", "soTietNgoaiQC", "soTietKTHP", "soTietDoAn",
-                "soTietHDTQ", "soTietNCKH", "tongThucHien", "tongVuot",
+                "soTietGiangDay", "soTietNgoaiQC", "soTietLL", "soTietKTHP", "soTietDoAn",
+                "soTietHDTQ", "soTietThucGiang", "soTietNCKH", "tongThucHien", "tongVuot",
                 "thanhToan", "thieuTietGiangDay", "thieuNCKH"
             ].forEach((field) => {
                 group[field] += Number(row[field]) || 0;
@@ -74,6 +76,7 @@ const getThongKeKhoa = async (namHoc, khoaId, isDuKien = false) => {
 
     const summary = {
         tongSoGV: sdoList.length,
+        tongThucGiang: sumField(sdoList, "soTietThucGiang"),
         tongThucHien: sumField(sdoList, "tongThucHien"),
         tongVuot: sumField(sdoList, "tongVuot"),
         tongThanhToan: sumField(sdoList, "thanhToan")

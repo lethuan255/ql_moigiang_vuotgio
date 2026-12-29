@@ -154,13 +154,15 @@ function logDetailedData(data, mode) {
         // Chi tiết kì 1
         if (gdKy1.length > 0) {
             console.group('%c🔵 KÌ 1 - Chi tiết:', 'color: #3b82f6;');
+            const sumKy1LL = gdKy1.reduce((sum, r) => sum + getSoTietTKB(r), 0);
             const sumKy1 = gdKy1.reduce((sum, r) => sum + (Number(r.QuyChuan || 0)), 0);
-            console.log(`Tổng quy chuẩn: ${sumKy1.toFixed(2)} tiết`);
+            console.log(`Tổng số tiết TKB (LL): ${sumKy1LL.toFixed(2)} tiết | Tổng quy chuẩn: ${sumKy1.toFixed(2)} tiết`);
             console.table(gdKy1.map(r => ({
                 'Học phần': r.TenHocPhan || r.ten_hoc_phan || '',
                 'Lớp': r.Lop || r.lop || r.ten_lop || '',
                 'Hệ đào tạo': r.ten_he_dao_tao || r.he_dao_tao || '',
                 'Học kỳ': r.HocKy || r.hoc_ky,
+                'Số tiết TKB (LL)': getSoTietTKB(r).toFixed(2),
                 'Quy chuẩn': Number(r.QuyChuan || 0).toFixed(2)
             })));
             console.groupEnd();
@@ -171,13 +173,15 @@ function logDetailedData(data, mode) {
         // Chi tiết kì 2
         if (gdKy2.length > 0) {
             console.group('%c🟢 KÌ 2 - Chi tiết:', 'color: #10b981;');
+            const sumKy2LL = gdKy2.reduce((sum, r) => sum + getSoTietTKB(r), 0);
             const sumKy2 = gdKy2.reduce((sum, r) => sum + (Number(r.QuyChuan || 0)), 0);
-            console.log(`Tổng quy chuẩn: ${sumKy2.toFixed(2)} tiết`);
+            console.log(`Tổng số tiết TKB (LL): ${sumKy2LL.toFixed(2)} tiết | Tổng quy chuẩn: ${sumKy2.toFixed(2)} tiết`);
             console.table(gdKy2.map(r => ({
                 'Học phần': r.TenHocPhan || r.ten_hoc_phan || '',
                 'Lớp': r.Lop || r.lop || r.ten_lop || '',
                 'Hệ đào tạo': r.ten_he_dao_tao || r.he_dao_tao || '',
                 'Học kỳ': r.HocKy || r.hoc_ky,
+                'Số tiết TKB (LL)': getSoTietTKB(r).toFixed(2),
                 'Quy chuẩn': Number(r.QuyChuan || 0).toFixed(2)
             })));
             console.groupEnd();
@@ -335,6 +339,25 @@ const toNum = (v) => {
   return Number.isFinite(n) ? n : 0;
 };
 
+const firstDefined = (...vals) =>
+  vals.find((v) => v !== null && v !== undefined && v !== "");
+
+// Số tiết theo TKB ưu tiên LL (quychuan.LL, giangday.LenLop, vg_lop_ngoai_quy_chuan.ll)
+// để tránh bị chặn bởi so_tiet_ctdt = 0 ở LNQC hoặc null ở quychuan/giangday.
+const getSoTietTKB = (r) =>
+  toNum(
+    firstDefined(
+      r?.LL,
+      r?.LenLop,
+      r?.ll,
+      r?.len_lop,
+      r?.SoTietCTDT,
+      r?.so_tiet_ctdt,
+      r?.SoTiet,
+      r?.so_tiet
+    )
+  );
+
 const normDate = (v) => {
   if (!v) return "";
   const d = new Date(v);
@@ -356,7 +379,7 @@ function renderTableBlock(title, headers, rows, totalValue, totalLabel) {
             let rowHtml = `<td class="text-center">${idx + 1}</td>`;
             r.cells.slice(1).forEach((val, cIdx) => {
                 let isNum = typeof val === 'number' && headers[cIdx+1].toLowerCase().includes('số');
-                if(headers[cIdx+1] === "Quy chuẩn" || headers[cIdx+1] === "Số tiết quy đổi" || headers[cIdx+1] === "Số giờ quy đổi" || headers[cIdx+1] === "Số tiết ra đề/ Coi thi/ Chấm thi" || headers[cIdx+1] === "Số tiết theo TKB") {
+                if(headers[cIdx+1] === "Quy chuẩn" || headers[cIdx+1] === "Số tiết quy đổi" || headers[cIdx+1] === "Số giờ quy đổi" || headers[cIdx+1] === "Số tiết ra đề/ Coi thi/ Chấm thi" || headers[cIdx+1] === "Số tiết theo TKB" || headers[cIdx+1] === "Số tiết QC") {
                      rowHtml += `<td class="text-end">${formatNumber(val)}</td>`;
                 } else if(typeof val === 'number') {
                      rowHtml += `<td class="text-center">${val}</td>`;
@@ -370,12 +393,24 @@ function renderTableBlock(title, headers, rows, totalValue, totalLabel) {
 
     let tfootHtml = '';
     if (totalLabel) {
-        tfootHtml = `
-            <tr>
-                <td colspan="${headers.length - 1}" class="text-end">${totalLabel}</td>
-                <td class="text-end">${formatNumber(totalValue)}</td>
-            </tr>
-        `;
+        if (Array.isArray(totalValue)) {
+            const totalCellsHtml = totalValue
+                .map((val) => `<td class="text-end">${formatNumber(val)}</td>`)
+                .join('');
+            tfootHtml = `
+                <tr>
+                    <td colspan="${headers.length - totalValue.length}" class="text-end">${totalLabel}</td>
+                    ${totalCellsHtml}
+                </tr>
+            `;
+        } else {
+            tfootHtml = `
+                <tr>
+                    <td colspan="${headers.length - 1}" class="text-end">${totalLabel}</td>
+                    <td class="text-end">${formatNumber(totalValue)}</td>
+                </tr>
+            `;
+        }
     }
 
     return `
@@ -408,7 +443,7 @@ function buildGroupA(data) {
             toNum(r.SoTC ?? r.so_tc),
             r.Lop || r.lop || r.ten_lop || r.lop_hoc_phan || "",
             normalizeDoiTuongLabel(r.ten_he_dao_tao || r.he_dao_tao || r.HeDaoTao || ""),
-            toNum(r.SoTietCTDT ?? r.so_tiet_ctdt ?? r.SoTiet ?? r.so_tiet ?? r.ll),
+            getSoTietTKB(r),
             toNum(r.QuyChuan ?? r.quy_chuan),
         ]
     });
@@ -435,7 +470,7 @@ function buildGroupA(data) {
     const headersA2 = ["TT", "Tên học phần", "Ra đề/ Coi thi/ Chấm thi kết thúc học phần", "Lớp học phần", "Đối tượng", "Số sinh viên của lớp", "Số tiết ra đề/ Coi thi/ Chấm thi"];
 
     let html = '<h5 class="section-title st-a"><i class="fas fa-chalkboard-teacher me-2"></i> A. GIẢNG DẠY VÀ ĐÁNH GIÁ HỌC PHẦN <small>(không thống kê số giờ đã được thanh toán)</small></h5>';
-    let totalA1 = 0, totalA2 = 0;
+    let totalA1TKB = 0, totalA1 = 0, totalA2 = 0;
 
     // A1
     html += '<h6 class="subsection-title">A.1. Giảng dạy</h6>';
@@ -447,11 +482,13 @@ function buildGroupA(data) {
     ];
     a1Configs.forEach(cfg => {
         const rows = filterA1(cfg.hk, cfg.isMM).map(mapA1);
-        const subTotal = rows.reduce((sum, r) => sum + r.cells[6], 0);
-        totalA1 += subTotal;
-        html += renderTableBlock(cfg.title, headersA1, rows, subTotal, `Tổng cộng (${cfg.num}):`);
+        const subTotalTKB = rows.reduce((sum, r) => sum + r.cells[5], 0);
+        const subTotalQC = rows.reduce((sum, r) => sum + r.cells[6], 0);
+        totalA1TKB += subTotalTKB;
+        totalA1 += subTotalQC;
+        html += renderTableBlock(cfg.title, headersA1, rows, [subTotalTKB, subTotalQC], `Tổng cộng (${cfg.num}):`);
     });
-    html += `<div class="group-total-banner ban-a">Tổng A.1 = (1) + (2) + (3) + (4) <span class="total-value">${formatNumber(totalA1)}</span></div>`;
+    html += `<div class="group-total-banner ban-a flex-wrap"><span>Tổng A.1 = (1) + (2) + (3) + (4)</span> <span class="ms-2 text-muted fw-semibold">Số tiết theo TKB:</span> <span class="total-value">${formatNumber(totalA1TKB)}</span> <span class="text-muted mx-1">|</span> <span class="text-muted fw-semibold">Số tiết QC:</span> <span class="total-value">${formatNumber(totalA1)}</span></div>`;
 
     // A2
     html += '<h6 class="subsection-title">A.2. Đánh giá kết thúc học phần <small>(theo tổng hợp của phòng Khảo thí và đảm bảo chất lượng)</small></h6>';

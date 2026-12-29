@@ -6,6 +6,9 @@
 const base = require("./base.mapper");
 const PaymentCalculator = require("../../services/vuotgio_v2/department_excel/data/calculator");
 const OvertimePolicyFactory = require("./policies/OvertimePolicyFactory");
+const { getSoTietTKB } = require("../../services/vuotgio_v2/excel/utils/sdo-data.helpers");
+
+const round2 = (v) => base.toDecimal(Math.round((Number(v || 0) + Number.EPSILON) * 100) / 100);
 
 /**
  * Công thức tính toán các chỉ số vượt giờ cốt lõi
@@ -180,13 +183,25 @@ const toAtomicSDO = (nv, rawData, namHoc, globalDinhMuc, extraInfo = {}) => {
     const dmNCKH = base.toDecimal(globalDinhMuc?.NCKH) || 200;
 
     const calculator = OvertimePolicyFactory.getCalculator(namHoc);
+    const soTietGiangDay = rawData.giangDay.reduce((s, r) => s + (base.toDecimal(r.QuyChuan) || 0), 0);
+    const soTietNgoaiQC = rawData.lopNgoaiQC.reduce((s, r) => s + (base.toDecimal(r.quy_chuan) || 0), 0);
+    const soTietKTHP = rawData.kthp.reduce((s, r) => s + (base.toDecimal(r.quy_chuan) || 0), 0);
+    const soTietDoAn = rawData.doAn.reduce((s, r) => s + (base.toDecimal(r.SoTiet) || 0), 0);
+    const soTietHDTQ = rawData.hdtq.reduce((s, r) => s + (base.toDecimal(r.so_tiet_quy_doi) || 0), 0);
+    const soTietNCKH = rawData.nckhRecords.reduce((s, r) => s + (base.toDecimal(r.soTietGiangVien) || 0), 0);
+    const soTietLL = round2(
+        rawData.giangDay.reduce((s, r) => s + getSoTietTKB(r), 0) +
+        rawData.lopNgoaiQC.reduce((s, r) => s + getSoTietTKB(r), 0)
+    );
+    const soTietThucGiang = round2(soTietLL + soTietKTHP + soTietDoAn);
+
     const stats = calculator.calculate({
-        soTietGiangDay: rawData.giangDay.reduce((s, r) => s + (base.toDecimal(r.QuyChuan) || 0), 0),
-        soTietNgoaiQC: rawData.lopNgoaiQC.reduce((s, r) => s + (base.toDecimal(r.quy_chuan) || 0), 0),
-        soTietKTHP: rawData.kthp.reduce((s, r) => s + (base.toDecimal(r.quy_chuan) || 0), 0),
-        soTietDoAn: rawData.doAn.reduce((s, r) => s + (base.toDecimal(r.SoTiet) || 0), 0),
-        soTietHDTQ: rawData.hdtq.reduce((s, r) => s + (base.toDecimal(r.so_tiet_quy_doi) || 0), 0),
-        soTietNCKH: rawData.nckhRecords.reduce((s, r) => s + (base.toDecimal(r.soTietGiangVien) || 0), 0),
+        soTietGiangDay,
+        soTietNgoaiQC,
+        soTietKTHP,
+        soTietDoAn,
+        soTietHDTQ,
+        soTietNCKH,
         phanTramMienGiam: nv.phanTramMienGiam,
         dinhMucChuan: dmChuan,
         dinhMucNCKH: dmNCKH
@@ -212,12 +227,14 @@ const toAtomicSDO = (nv, rawData, namHoc, globalDinhMuc, extraInfo = {}) => {
         phanTramMienGiam: nv.phanTramMienGiam,
         lyDoMienGiam: nv.lyDoMienGiam,
         ...stats,
-        soTietNCKH: rawData.nckhRecords.reduce((s, r) => s + (base.toDecimal(r.soTietGiangVien) || 0), 0),
-        soTietGiangDay: rawData.giangDay.reduce((s, r) => s + (base.toDecimal(r.QuyChuan) || 0), 0),
-        soTietNgoaiQC: rawData.lopNgoaiQC.reduce((s, r) => s + (base.toDecimal(r.quy_chuan) || 0), 0),
-        soTietKTHP: rawData.kthp.reduce((s, r) => s + (base.toDecimal(r.quy_chuan) || 0), 0),
-        soTietDoAn: rawData.doAn.reduce((s, r) => s + (base.toDecimal(r.SoTiet) || 0), 0),
-        soTietHDTQ: rawData.hdtq.reduce((s, r) => s + (base.toDecimal(r.so_tiet_quy_doi) || 0), 0),
+        soTietNCKH,
+        soTietGiangDay,
+        soTietNgoaiQC,
+        soTietLL,
+        soTietKTHP,
+        soTietDoAn,
+        soTietHDTQ,
+        soTietThucGiang,
         nam_hoc: namHoc,
         tableE: {
             i: stats.tongThucHien,
@@ -257,6 +274,9 @@ const toCollectionSDO = (rawDataList, nckhMap, namHoc, globalDinhMuc) => {
             dinhMucNCKH: dmNCKH
         });
 
+        const soTietLL = round2(r.soTietLL);
+        const soTietThucGiang = round2(soTietLL + (Number(r.soTietKTHP) || 0) + (Number(r.soTietDoAn) || 0));
+
         // Với collectionSDO (không có tableF chi tiết), breakdown sẽ trống —
         // được bổ sung đầy đủ ở getCollectionSDODetail qua toAtomicSDO.
         return {
@@ -265,6 +285,8 @@ const toCollectionSDO = (rawDataList, nckhMap, namHoc, globalDinhMuc) => {
             nganHang: r.nganHang,
             luong: r.luong,
             ...stats,
+            soTietLL,
+            soTietThucGiang,
             soTietNCKH,
             nam_hoc: namHoc
         };
