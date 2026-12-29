@@ -41,6 +41,7 @@
     el.exportAllBtn = document.getElementById("detailExportAllBtn");
     el.content = document.getElementById("detailContent");
     el.metaText = document.getElementById("detailMetaText");
+    el.resetColsBtn = document.getElementById("detailResetColsBtn");
     el.kpiType = document.getElementById("detailKpiType");
     el.kpiCount = document.getElementById("detailKpiCount");
     el.kpiHoursLabel = document.getElementById("detailKpiHoursLabel");
@@ -129,6 +130,159 @@
     return escapeHtml(text);
   }
 
+  const COMPACT_COL_WIDTHS = {
+    stt: 40,
+    namHoc: 74,
+    maSo: 100,
+    tenCongTrinh: 210,
+    phanLoai: 115,
+    capNhiemVu: 96,
+    tenTapChi: 160,
+    ngayQuyetDinh: 82,
+    ngayNghiemThu: 84,
+    createdAt: 78,
+    kinhPhi: 92,
+    kinhPhiNamNhat: 86,
+    kinhPhiNamHai: 86,
+    kinhPhiNamBa: 86,
+    tacGiaChinh: 120,
+    tacGiaLienHe: 120,
+    thanhVien: 140,
+    chuTich: 110,
+    thuKy: 110,
+    phanBien: 115,
+    uyVien: 120,
+    khoaDonVi: 110,
+    chiTietPhanBo: 185,
+    vaiTroGiangVien: 90,
+    soTietGiangVien: 74,
+    tongSoTietKhoa: 76,
+    tongSoTiet: 72,
+    khoaDuyetText: 76,
+    vienNcDuyetText: 78,
+    linkMinhChung: 105,
+    fileMinhChung: 105,
+    issnIsbn: 90,
+    doi: 130,
+    volumn: 58,
+    number: 58,
+    page: 64,
+    soBao: 58,
+    soTrichDan: 66,
+    xepLoai: 82,
+    soQuyetDinh: 92,
+    coQuanChuTri: 115,
+    coQuanChuQuan: 115,
+    thuocDeTai: 120,
+    thuocNhiemVu: 115,
+    linhVucNghienCuu: 110,
+    nguonKinhPhi: 100,
+    soNamThucHien: 68,
+  };
+
+  function getMinColumnWidth(col) {
+    return col.key === "stt" ? 36 : 48;
+  }
+
+  function getDefaultColumnWidth(col) {
+    if (COMPACT_COL_WIDTHS[col.key]) return COMPACT_COL_WIDTHS[col.key];
+    if (col.format === "index") return 40;
+    if (col.format === "date") return 80;
+    if (col.format === "hours" || col.format === "number") return 72;
+    if (col.minWidth) return Math.max(84, Math.min(180, Math.round(col.minWidth * 0.72)));
+    if (col.width) return Math.max(64, Math.min(160, Math.round(col.width * 5.2)));
+    return 100;
+  }
+
+  function getWidthStorageKey(type) {
+    return `nckh_v3_detail_col_widths_${isPreview ? "preview" : "official"}_${type}`;
+  }
+
+  function loadSavedColumnWidths(type) {
+    try {
+      const raw = window.localStorage.getItem(getWidthStorageKey(type));
+      if (!raw) return {};
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === "object" ? parsed : {};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  function saveColumnWidths(type, widthsMap) {
+    try {
+      window.localStorage.setItem(getWidthStorageKey(type), JSON.stringify(widthsMap));
+    } catch (_) {
+      // Ignore storage errors
+    }
+  }
+
+  function clearSavedColumnWidths(type) {
+    try {
+      window.localStorage.removeItem(getWidthStorageKey(type));
+    } catch (_) {
+      // Ignore storage errors
+    }
+  }
+
+  function attachColumnResizeHandlers(table, columns, savedWidths) {
+    const colElements = Array.from(table.querySelectorAll("colgroup col"));
+    const handles = table.querySelectorAll(".col-resize-handle");
+
+    const updateTableTotalWidth = () => {
+      const total = colElements.reduce((sum, colEl) => sum + (parseFloat(colEl.style.width) || 80), 0);
+      table.style.width = `${Math.round(total)}px`;
+    };
+
+    handles.forEach((handle) => {
+      const colIndex = Number(handle.dataset.colIndex);
+      const col = columns[colIndex];
+      const colEl = colElements[colIndex];
+      if (!col || !colEl) return;
+
+      handle.addEventListener("dblclick", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        const defaultWidth = getDefaultColumnWidth(col);
+        colEl.style.width = `${defaultWidth}px`;
+        delete savedWidths[col.key];
+        saveColumnWidths(state.type, savedWidths);
+        updateTableTotalWidth();
+      });
+
+      handle.addEventListener("mousedown", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+
+        const startX = event.clientX;
+        const startWidth = parseFloat(colEl.style.width) || getDefaultColumnWidth(col);
+        const minWidth = getMinColumnWidth(col);
+
+        handle.classList.add("is-resizing");
+        document.body.classList.add("detail-col-resizing");
+
+        const onMouseMove = (moveEvent) => {
+          const deltaX = moveEvent.clientX - startX;
+          const nextWidth = Math.max(minWidth, Math.round(startWidth + deltaX));
+          colEl.style.width = `${nextWidth}px`;
+          savedWidths[col.key] = nextWidth;
+          updateTableTotalWidth();
+        };
+
+        const onMouseUp = () => {
+          handle.classList.remove("is-resizing");
+          document.body.classList.remove("detail-col-resizing");
+          document.removeEventListener("mousemove", onMouseMove);
+          document.removeEventListener("mouseup", onMouseUp);
+          saveColumnWidths(state.type, savedWidths);
+        };
+
+        document.addEventListener("mousemove", onMouseMove);
+        document.addEventListener("mouseup", onMouseUp);
+      });
+    });
+  }
+
   function renderTable() {
     const keyword = normalizeText(el.keyword?.value || "");
     const columns = state.columns || [];
@@ -165,11 +319,22 @@
       return;
     }
 
+    const savedWidths = loadSavedColumnWidths(state.type);
+    const colWidths = columns.map((col) => {
+      const saved = Number(savedWidths[col.key]);
+      const minW = getMinColumnWidth(col);
+      return Number.isFinite(saved) && saved >= minW ? Math.round(saved) : getDefaultColumnWidth(col);
+    });
+    const totalTableWidth = colWidths.reduce((sum, w) => sum + w, 0);
+
+    const colgroupHtml = columns
+      .map((col, idx) => `<col data-col-key="${escapeHtml(col.key)}" style="width: ${colWidths[idx]}px;" />`)
+      .join("");
+
     const theadHtml = columns
-      .map((col) => {
+      .map((col, idx) => {
         const alignClass = col.align === "left" ? "text-start" : col.align === "right" ? "text-end" : "text-center";
-        const style = col.minWidth ? `style="min-width: ${col.minWidth}px;"` : "";
-        return `<th class="${alignClass}" ${style}>${escapeHtml(col.label)}</th>`;
+        return `<th class="${alignClass}" data-col-key="${escapeHtml(col.key)}" title="${escapeHtml(col.label)}">${escapeHtml(col.label)}<span class="col-resize-handle" data-col-index="${idx}" aria-hidden="true"></span></th>`;
       })
       .join("");
 
@@ -179,8 +344,7 @@
             const cells = columns
               .map((col) => {
                 const alignClass = col.align === "left" ? "text-start" : col.align === "right" ? "text-end" : "text-center";
-                const style = col.minWidth ? `style="min-width: ${col.minWidth}px;"` : "";
-                return `<td class="${alignClass}" ${style}>${formatCellHtml(col, rec, idx)}</td>`;
+                return `<td class="${alignClass}">${formatCellHtml(col, rec, idx)}</td>`;
               })
               .join("");
             return `<tr>${cells}</tr>`;
@@ -190,12 +354,18 @@
 
     el.content.innerHTML = `
       <div class="stats-table-card detail-table-scroll">
-        <table class="table table-hover align-middle">
+        <table class="table table-hover align-middle" style="width: ${totalTableWidth}px;">
+          <colgroup>${colgroupHtml}</colgroup>
           <thead><tr>${theadHtml}</tr></thead>
           <tbody>${tbodyHtml}</tbody>
         </table>
       </div>
     `;
+
+    const tableEl = el.content.querySelector("table");
+    if (tableEl) {
+      attachColumnResizeHandlers(tableEl, columns, savedWidths);
+    }
   }
 
   async function loadData() {
@@ -306,6 +476,10 @@
     el.loadBtn?.addEventListener("click", reload);
     el.exportBtn?.addEventListener("click", exportSelected);
     el.exportAllBtn?.addEventListener("click", exportAll);
+    el.resetColsBtn?.addEventListener("click", () => {
+      clearSavedColumnWidths(state.type);
+      renderTable();
+    });
     el.keyword?.addEventListener("input", () => {
       renderTable();
     });

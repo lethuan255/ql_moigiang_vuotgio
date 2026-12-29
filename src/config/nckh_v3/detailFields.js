@@ -11,16 +11,56 @@ const { NCKH_TYPE_OPTIONS, getTypeByValue } = require("./types");
  * - minWidth: optional CSS min-width in px for wide text columns
  */
 
-const COMMON_TAIL_COLUMNS = (typeMeta) => [
+const COMMON_TAIL_COLUMNS = () => [
   { key: "khoaDonVi", label: "Khoa / Đơn vị", format: "text", align: "left", width: 24, minWidth: 160 },
   { key: "chiTietPhanBo", label: "Chi tiết phân bổ tiết", format: "text", align: "left", width: 42, minWidth: 260 },
   { key: "tongSoTiet", label: "Tổng số tiết", format: "hours", align: "center", width: 16 },
-  { key: "linkMinhChung", label: "Link minh chứng", format: "link", align: "left", width: 30, minWidth: 180 },
-  { key: "fileMinhChung", label: "File minh chứng", format: "file", align: "left", width: 28, minWidth: 170 },
   { key: "khoaDuyetText", label: "Khoa duyệt", format: "text", align: "center", width: 16 },
   { key: "vienNcDuyetText", label: "Viện NC duyệt", format: "text", align: "center", width: 16 },
+  { key: "linkMinhChung", label: "Link minh chứng", format: "link", align: "left", width: 30, minWidth: 180 },
+  { key: "fileMinhChung", label: "File minh chứng", format: "file", align: "left", width: 28, minWidth: 170 },
   { key: "createdAt", label: "Ngày tạo", format: "date", align: "center", width: 15 },
 ];
+
+/**
+ * Secondary / bibliographic / administrative metadata columns that should appear
+ * at the very end of the table so core fields are visible without scrolling.
+ */
+const SECONDARY_COLUMN_KEYS_BY_LOAI = {
+  DETAI_DUAN: new Set([
+    "thuocNhiemVu",
+    "linhVucNghienCuu",
+    "soQuyetDinh",
+    "xepLoai",
+    "coQuanChuTri",
+    "coQuanChuQuan",
+    "kinhPhiNamNhat",
+    "kinhPhiNamHai",
+    "kinhPhiNamBa",
+    "nguonKinhPhi",
+    "soNamThucHien",
+  ]),
+  BAIBAO: new Set([
+    "issnIsbn",
+    "doi",
+    "volumn",
+    "number",
+    "page",
+    "soBao",
+    "soTrichDan",
+    "xepLoai",
+    "soQuyetDinh",
+    "coQuanChuTri",
+    "thuocDeTai",
+    "soNamThucHien",
+  ]),
+  SANGKIEN: new Set(["xepLoai", "soQuyetDinh", "coQuanChuTri", "soNamThucHien"]),
+  GIAITHUONG: new Set(["xepLoai", "soQuyetDinh", "coQuanChuTri", "soNamThucHien"]),
+  DEXUAT: new Set(["xepLoai", "soQuyetDinh", "coQuanChuTri", "soNamThucHien"]),
+  SACHGIAOTRINH: new Set(["xepLoai", "soQuyetDinh", "coQuanChuQuan", "coQuanChuTri", "soNamThucHien"]),
+  HUONGDAN: new Set(["xepLoai", "soQuyetDinh", "coQuanChuTri", "soNamThucHien"]),
+  HOIDONG: new Set(["xepLoai", "soQuyetDinh", "soNamThucHien"]),
+};
 
 const SPECIFIC_COLUMNS_BY_LOAI = {
   DETAI_DUAN: [
@@ -174,6 +214,9 @@ const getDetailColumns = (typeSlugOrLoai, context = {}) => {
   }
 
   const baseColumns = SPECIFIC_COLUMNS_BY_LOAI[typeMeta.loaiNckh] || [];
+  const secondaryKeys = SECONDARY_COLUMN_KEYS_BY_LOAI[typeMeta.loaiNckh] || new Set();
+  const primaryBaseColumns = baseColumns.filter((col) => !secondaryKeys.has(col.key));
+  const secondaryBaseColumns = baseColumns.filter((col) => secondaryKeys.has(col.key));
   const contextColumns = [];
 
   if (context.hasLecturerFilter) {
@@ -203,8 +246,9 @@ const getDetailColumns = (typeSlugOrLoai, context = {}) => {
 
   return [
     { key: "stt", label: "STT", format: "index", align: "center", width: 6 },
-    ...baseColumns,
+    ...primaryBaseColumns,
     ...mergedTail,
+    ...secondaryBaseColumns,
   ];
 };
 

@@ -15,12 +15,17 @@
   <link rel="stylesheet" href="/css/nckh_v3_stats.css" />
 
   <style>
+    .stats-wrap {
+      max-width: 100%;
+      padding: 16px 16px 24px;
+    }
+
     .detail-type-bar {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 18px;
-      padding: 12px 16px;
+      gap: 6px;
+      margin-bottom: 14px;
+      padding: 10px 14px;
       background: var(--stats-surface);
       border: 1px solid var(--stats-border);
       border-radius: var(--stats-radius-md);
@@ -28,9 +33,9 @@
     }
 
     .detail-type-pill {
-      padding: 7px 14px;
+      padding: 6px 12px;
       border-radius: 999px;
-      font-size: 0.83rem;
+      font-size: 0.8rem;
       font-weight: 600;
       border: 1.5px solid var(--stats-border);
       color: var(--stats-text-secondary);
@@ -39,7 +44,7 @@
       transition: all 0.2s ease;
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
       white-space: nowrap;
     }
 
@@ -62,31 +67,113 @@
       align-items: center;
       flex-wrap: wrap;
       gap: 8px;
-      margin-bottom: 10px;
-      font-size: 0.85rem;
+      margin-bottom: 8px;
+      font-size: 0.8rem;
       color: var(--stats-text-secondary);
     }
 
+    .detail-meta-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .detail-btn-reset-cols {
+      padding: 2px 8px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      border-radius: 6px;
+      border: 1px solid var(--stats-border);
+      background: var(--stats-surface);
+      color: var(--stats-text-secondary);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .detail-btn-reset-cols:hover {
+      border-color: var(--stats-primary-light);
+      color: var(--stats-primary);
+      background: #eef2ff;
+    }
+
     .detail-table-scroll {
-      overflow-x: auto;
+      overflow: auto;
       max-width: 100%;
+      max-height: calc(100vh - 200px);
+      min-height: 360px;
+      position: relative;
     }
 
     .detail-table-scroll table {
-      min-width: max-content;
-      width: 100%;
+      table-layout: fixed;
+      border-collapse: separate;
+      border-spacing: 0;
+      margin-bottom: 0;
     }
 
     .detail-table-scroll thead th {
-      white-space: nowrap;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+      color: #f1f5f9;
+      font-size: 0.67rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      line-height: 1.25;
+      padding: 7px 9px 7px 6px;
+      white-space: normal;
+      word-break: break-word;
       vertical-align: middle;
+      border-bottom: 1px solid #475569;
+      border-right: 1px solid rgba(255, 255, 255, 0.14);
+      user-select: none;
+    }
+
+    .detail-table-scroll thead th:last-child {
+      border-right: none;
+    }
+
+    .detail-table-scroll thead th:not(:last-child)::after {
+      display: none;
+    }
+
+    .detail-table-scroll thead th .col-resize-handle {
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 6px;
+      height: 100%;
+      cursor: col-resize;
+      z-index: 12;
+      touch-action: none;
+    }
+
+    .detail-table-scroll thead th .col-resize-handle:hover,
+    .detail-table-scroll thead th .col-resize-handle.is-resizing {
+      background: rgba(129, 140, 248, 0.85);
+    }
+
+    body.detail-col-resizing,
+    body.detail-col-resizing * {
+      cursor: col-resize !important;
+      user-select: none !important;
     }
 
     .detail-table-scroll tbody td {
       vertical-align: middle;
-      font-size: 0.84rem;
-      max-width: 420px;
+      font-size: 0.74rem;
+      line-height: 1.32;
+      padding: 5px 7px;
+      border-right: 1px solid var(--stats-border-light);
+      border-bottom: 1px solid var(--stats-border-light);
       word-break: break-word;
+      overflow-wrap: anywhere;
+    }
+
+    .detail-table-scroll tbody td:last-child {
+      border-right: none;
     }
 
     .detail-btn-export-all {
@@ -102,9 +189,9 @@
 
     .detail-badge-approved {
       display: inline-block;
-      padding: 2px 8px;
+      padding: 1px 6px;
       border-radius: 999px;
-      font-size: 0.76rem;
+      font-size: 0.67rem;
       font-weight: 600;
       background: #dcfce7;
       color: #166534;
@@ -113,9 +200,9 @@
 
     .detail-badge-pending {
       display: inline-block;
-      padding: 2px 8px;
+      padding: 1px 6px;
       border-radius: 999px;
-      font-size: 0.76rem;
+      font-size: 0.67rem;
       font-weight: 600;
       background: #f1f5f9;
       color: #475569;
@@ -221,7 +308,12 @@
 
     <div class="detail-table-meta">
       <span id="detailMetaText">Đang sẵn sàng...</span>
-      <span><i class="bi bi-arrows-expand"></i> Kéo ngang bảng để xem đầy đủ tất cả các trường</span>
+      <span class="detail-meta-actions">
+        <span><i class="bi bi-arrows-expand"></i> Kéo viền phải tiêu đề cột để chỉnh kích thước (nhấp đúp để đặt lại cột)</span>
+        <button id="detailResetColsBtn" type="button" class="detail-btn-reset-cols">
+          <i class="bi bi-arrow-counterclockwise"></i> Đặt lại độ rộng cột
+        </button>
+      </span>
     </div>
 
     <div id="detailContent"></div>
