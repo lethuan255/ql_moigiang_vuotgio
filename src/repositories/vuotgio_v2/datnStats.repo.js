@@ -321,7 +321,116 @@ const getRawDoAnRecords = async (connection, params = {}) => {
     return rows;
 };
 
+/**
+ * Lấy danh sách bản ghi tối giản của TẤT CẢ đồ án (gồm cả cơ hữu, GV mời và chưa phân công GV)
+ * theo bộ lọc cấu trúc (năm học, đợt, kỳ, hệ đào tạo; KHÔNG lọc isMoiGiang và keyword)
+ * để tính mẫu số "trong tổng số Y sinh viên".
+ */
+const getRawAllDoAnKeys = async (connection, params = {}) => {
+    const {
+        scope = "OFFICIAL",
+        namHoc = "",
+        dot = "ALL",
+        ki = "ALL",
+        heDaoTao = "ALL"
+    } = params;
+
+    const isDuKien = scope === "PREVIEW";
+    const queryParams = [];
+    let query = "";
+
+    if (!isDuKien) {
+        query = `
+            SELECT
+                da.ID,
+                da.SinhVien,
+                da.MaSV,
+                da.KhoaDaoTao,
+                COALESCE(NULLIF(da.khoa_sinh_vien, ''), '') AS KhoaSV,
+                COALESCE(NULLIF(da.MaPhongBan, ''), NULLIF(nv.MaPhongBan, ''), '') AS MaPhongBan,
+                COALESCE(NULLIF(da.MaPhongBan, ''), NULLIF(nv.MaPhongBan, ''), '') AS Khoa,
+                da.NamHoc,
+                da.ki AS Ki,
+                da.Dot
+            FROM exportdoantotnghiep da
+            LEFT JOIN he_dao_tao hdt ON hdt.id = da.he_dao_tao
+            LEFT JOIN nhanvien nv ON da.CCCD IS NOT NULL AND da.CCCD != '' AND nv.CCCD = da.CCCD
+            WHERE 1=1
+        `;
+
+        if (namHoc && namHoc !== "ALL") {
+            query += ` AND REPLACE(da.NamHoc, ' ', '') = REPLACE(?, ' ', '')`;
+            queryParams.push(namHoc);
+        }
+        if (dot && dot !== "ALL") {
+            query += ` AND da.Dot = ?`;
+            queryParams.push(dot);
+        }
+        if (ki && ki !== "ALL") {
+            query += ` AND da.ki = ?`;
+            queryParams.push(ki);
+        }
+        if (heDaoTao && heDaoTao !== "ALL") {
+            query += ` AND (da.he_dao_tao = ? OR hdt.id = ? OR hdt.he_dao_tao = ?)`;
+            queryParams.push(heDaoTao, heDaoTao, heDaoTao);
+        }
+
+        const [sqlRows] = await connection.execute(query, queryParams);
+        return sqlRows || [];
+    }
+
+    query = `
+        SELECT
+            da.ID,
+            da.SinhVien,
+            da.MaSV,
+            da.KhoaDaoTao,
+            COALESCE(NULLIF(da.khoa_sinh_vien, ''), '') AS KhoaSV,
+            COALESCE(NULLIF(da.MaPhongBan, ''), '') AS MaPhongBan,
+            COALESCE(NULLIF(da.MaPhongBan, ''), '') AS Khoa,
+            da.NamHoc,
+            da.Ki AS Ki,
+            da.Dot
+        FROM doantotnghiep da
+        LEFT JOIN he_dao_tao hdt ON hdt.id = da.he_dao_tao
+        WHERE 1=1
+    `;
+
+    if (namHoc && namHoc !== "ALL") {
+        query += ` AND REPLACE(da.NamHoc, ' ', '') = REPLACE(?, ' ', '')`;
+        queryParams.push(namHoc);
+    }
+    if (dot && dot !== "ALL") {
+        query += ` AND da.Dot = ?`;
+        queryParams.push(dot);
+    }
+    if (ki && ki !== "ALL") {
+        query += ` AND da.Ki = ?`;
+        queryParams.push(ki);
+    }
+    if (heDaoTao && heDaoTao !== "ALL") {
+        query += ` AND (da.he_dao_tao = ? OR hdt.id = ? OR hdt.he_dao_tao = ?)`;
+        queryParams.push(heDaoTao, heDaoTao, heDaoTao);
+    }
+
+    const [sqlRows] = await connection.execute(query, queryParams);
+    return (sqlRows || []).map((r) => {
+        const svClass = (r.KhoaDaoTao || r.KhoaSV || "").trim();
+        let dept = (r.MaPhongBan || r.Khoa || "").trim();
+        if (dept && dept === svClass) {
+            dept = "";
+        }
+        return {
+            ...r,
+            Khoa: dept,
+            MaPhongBan: dept,
+            KhoaSV: svClass
+        };
+    });
+};
+
 module.exports = {
     buildDistinctFilterValues,
-    getRawDoAnRecords
+    getRawDoAnRecords,
+    getRawAllDoAnKeys
 };

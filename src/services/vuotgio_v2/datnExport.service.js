@@ -269,7 +269,7 @@ const exportStatsExcel = async ({ tab = "giang-vien", filters = {} }) => {
         const worksheet = workbook.addWorksheet("Theo Khoa");
         const data = await statsService.getDepartmentSummary(filters);
 
-        worksheet.mergeCells("A1:E1");
+        worksheet.mergeCells("A1:F1");
         const titleCell = worksheet.getCell("A1");
         titleCell.value = `THỐNG KÊ ĐỒ ÁN/LUẬN ÁN TÍNH VƯỢT GIỜ THEO KHOA - ${yearLabel} (${scopeLabel})`;
         titleCell.font = { name: FONT_NAME, family: FONT_FAMILY, bold: true, size: 14 };
@@ -283,6 +283,7 @@ const exportStatsExcel = async ({ tab = "giang-vien", filters = {} }) => {
             "KHOA / PHÒNG BAN",
             "SỐ GIẢNG VIÊN",
             "SỐ SINH VIÊN",
+            "TỔNG SỐ ĐỒ ÁN",
             "TỔNG SỐ TIẾT"
         ]);
         applyHeaderStyle(headerRow);
@@ -292,17 +293,20 @@ const exportStatsExcel = async ({ tab = "giang-vien", filters = {} }) => {
             { width: 8 },
             { width: 34 },
             { width: 18 },
-            { width: 22 },
+            { width: 18 },
+            { width: 18 },
             { width: 20 },
         ];
 
         let totalLecturers = 0;
         let totalStudents = 0;
+        let totalAllProjects = 0;
         let totalHours = 0;
 
         (data.rows || []).forEach((row, index) => {
             totalLecturers += row.soGiangVien || 0;
             totalStudents += row.soSinhVien || row.soDoAn || 0;
+            totalAllProjects += row.tongSoDoAn || 0;
             totalHours += row.tongSoTiet || 0;
 
             const r = worksheet.addRow([
@@ -310,6 +314,7 @@ const exportStatsExcel = async ({ tab = "giang-vien", filters = {} }) => {
                 row.khoaDisplayName || row.khoa,
                 row.soGiangVien,
                 row.soSinhVien || row.soDoAn,
+                row.tongSoDoAn ?? 0,
                 row.tongSoTiet
             ]);
             applyDataRowStyle(r);
@@ -318,6 +323,7 @@ const exportStatsExcel = async ({ tab = "giang-vien", filters = {} }) => {
             r.getCell(3).alignment = { horizontal: "center", vertical: "middle" };
             r.getCell(4).alignment = { horizontal: "center", vertical: "middle" };
             r.getCell(5).alignment = { horizontal: "center", vertical: "middle" };
+            r.getCell(6).alignment = { horizontal: "center", vertical: "middle" };
         });
 
         const totalRow = worksheet.addRow([
@@ -325,6 +331,7 @@ const exportStatsExcel = async ({ tab = "giang-vien", filters = {} }) => {
             "",
             data.summary ? data.summary.totalTeachers : totalLecturers,
             data.summary ? data.summary.totalStudents : totalStudents,
+            data.summary && typeof data.summary.totalAllProjects === "number" ? data.summary.totalAllProjects : totalAllProjects,
             data.summary ? data.summary.totalHours : parseFloat(totalHours.toFixed(2))
         ]);
         worksheet.mergeCells(`A${totalRow.number}:B${totalRow.number}`);
@@ -333,6 +340,7 @@ const exportStatsExcel = async ({ tab = "giang-vien", filters = {} }) => {
         totalRow.getCell(3).alignment = { horizontal: "center", vertical: "middle" };
         totalRow.getCell(4).alignment = { horizontal: "center", vertical: "middle" };
         totalRow.getCell(5).alignment = { horizontal: "center", vertical: "middle" };
+        totalRow.getCell(6).alignment = { horizontal: "center", vertical: "middle" };
     } else if (tab === "hoc-vien") {
         const worksheet = workbook.addWorksheet("Toàn Học Viện");
         const data = await statsService.getHocVienSummary(filters);
@@ -457,6 +465,19 @@ const exportStatsExcel = async ({ tab = "giang-vien", filters = {} }) => {
             { width: 14 }
         ];
 
+        const departmentTotals = data.departmentTotals || {};
+        const deptStatsMap = new Map();
+        (data.rows || []).forEach((teacher) => {
+            const deptCode = teacher.khoa || "KHAC";
+            if (!deptStatsMap.has(deptCode)) {
+                deptStatsMap.set(deptCode, { teachers: 0, students: 0, hours: 0 });
+            }
+            const stat = deptStatsMap.get(deptCode);
+            stat.teachers += 1;
+            stat.students += (teacher.projects || []).length;
+            stat.hours += Number(teacher.tongSoTiet || 0);
+        });
+
         let currentKhoa = null;
         let overallSTT = 1;
         let grandTotalHours = 0;
@@ -469,8 +490,13 @@ const exportStatsExcel = async ({ tab = "giang-vien", filters = {} }) => {
             // Dòng Group Header theo Khoa
             if (teacherKhoa !== currentKhoa) {
                 currentKhoa = teacherKhoa;
+                const deptStat = deptStatsMap.get(teacherKhoa) || { teachers: 0, students: 0, hours: 0 };
+                const deptAll = departmentTotals[teacherKhoa];
+                const studentText = typeof deptAll === "number" && Number.isFinite(deptAll)
+                    ? `${deptStat.students} sinh viên trong tổng số ${deptAll} sinh viên`
+                    : `${deptStat.students} sinh viên`;
                 const deptHeaderRow = worksheet.addRow([
-                    `KHOA: ${teacherKhoaName.toUpperCase()}`,
+                    `KHOA: ${teacherKhoaName.toUpperCase()} (${deptStat.teachers} giảng viên | ${studentText} | ${deptStat.hours.toFixed(2)} tiết)`,
                     "", "", "", "", "", "", "", ""
                 ]);
                 applyHeaderStyle(deptHeaderRow, "FFDCE6F1");

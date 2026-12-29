@@ -87,6 +87,45 @@ const resolveFacultyName = (row, pbMap) => {
     return "";
 };
 
+const buildProjectKey = (row, index) => {
+    const yearKey = String(row.NamHoc || "").replace(/\s+/g, "");
+    const dotKey = String(row.Dot ?? "").trim();
+    const kiKey = String(row.Ki ?? row.ki ?? "").trim();
+    const studentKey = String(row.MaSV || row.SinhVien || "").trim().toUpperCase();
+    if (!studentKey) {
+        return `__row_${row.ID ?? index}`;
+    }
+    return `${yearKey}|${dotKey}|${kiKey}|${studentKey}`;
+};
+
+const buildAllProjectTotals = (rawAllRows = [], pbMap = new Map(), khoaFilter = "ALL") => {
+    const allKeys = new Set();
+    const deptKeySets = new Map();
+
+    (rawAllRows || []).forEach((row, index) => {
+        const deptKey = resolveFacultyCode(row, pbMap);
+        if (khoaFilter && khoaFilter !== "ALL" && deptKey !== khoaFilter) {
+            return;
+        }
+        const projectKey = buildProjectKey(row, index);
+        allKeys.add(projectKey);
+        if (!deptKeySets.has(deptKey)) {
+            deptKeySets.set(deptKey, new Set());
+        }
+        deptKeySets.get(deptKey).add(projectKey);
+    });
+
+    const departmentTotals = {};
+    deptKeySets.forEach((keySet, deptKey) => {
+        departmentTotals[deptKey] = keySet.size;
+    });
+
+    return {
+        totalAllProjects: allKeys.size,
+        departmentTotals
+    };
+};
+
 const getFilters = async () => withConnection(async (connection) => {
     return await repo.buildDistinctFilterValues(connection);
 });
@@ -97,6 +136,8 @@ const getFilters = async () => withConnection(async (connection) => {
 const getLecturerSummary = async (filters = {}) => withConnection(async (connection) => {
     const pbMap = await loadPhongBanMap(connection);
     const rawRows = await repo.getRawDoAnRecords(connection, filters);
+    const rawAllRows = await repo.getRawAllDoAnKeys(connection, filters);
+    const { totalAllProjects, departmentTotals } = buildAllProjectTotals(rawAllRows, pbMap, filters.khoa);
 
     const lecturerMap = new Map();
     const allLecturersSet = new Set();
@@ -182,8 +223,10 @@ const getLecturerSummary = async (filters = {}) => withConnection(async (connect
             totalTeachers: allLecturersSet.size,
             totalStudents: grandTotalProjects,
             totalProjects: grandTotalProjects,
+            totalAllProjects,
             totalHours: parseFloat(grandTotalHours.toFixed(2))
         },
+        departmentTotals,
         rows
     };
 });
@@ -251,6 +294,8 @@ const getLecturerRecords = async (params = {}) => withConnection(async (connecti
 const getDepartmentSummary = async (filters = {}) => withConnection(async (connection) => {
     const pbMap = await loadPhongBanMap(connection);
     const rawRows = await repo.getRawDoAnRecords(connection, filters);
+    const rawAllRows = await repo.getRawAllDoAnKeys(connection, filters);
+    const { totalAllProjects, departmentTotals } = buildAllProjectTotals(rawAllRows, pbMap, filters.khoa);
 
     const deptMap = new Map();
     let totalHours = 0;
@@ -328,6 +373,7 @@ const getDepartmentSummary = async (filters = {}) => withConnection(async (conne
             soGiangVien: d.lecturersSet.size,
             soDoAn: d.soDoAn,
             soSinhVien: d.soSinhVien,
+            tongSoDoAn: departmentTotals[d.khoa] ?? 0,
             tongSoTiet: parseFloat(d.tongSoTiet.toFixed(2)),
             projects: d.projects
         }))
@@ -343,8 +389,10 @@ const getDepartmentSummary = async (filters = {}) => withConnection(async (conne
             totalTeachers: allLecturersSet.size,
             totalStudents: totalProjects,
             totalProjects,
+            totalAllProjects,
             totalHours: parseFloat(totalHours.toFixed(2))
         },
+        departmentTotals,
         rows
     };
 });
@@ -355,6 +403,8 @@ const getDepartmentSummary = async (filters = {}) => withConnection(async (conne
 const getHocVienSummary = async (filters = {}) => withConnection(async (connection) => {
     const pbMap = await loadPhongBanMap(connection);
     const rawRows = await repo.getRawDoAnRecords(connection, filters);
+    const rawAllRows = await repo.getRawAllDoAnKeys(connection, filters);
+    const { totalAllProjects } = buildAllProjectTotals(rawAllRows, pbMap, filters.khoa);
 
     const totalHours = rawRows.reduce((sum, r) => sum + (parseFloat(r.SoTiet) || 0), 0);
     const teachersSet = new Set(rawRows.map((r) => r.GiangVien && r.GiangVien.trim()).filter(Boolean));
@@ -410,6 +460,7 @@ const getHocVienSummary = async (filters = {}) => withConnection(async (connecti
             totalTeachers: teachersSet.size,
             totalStudents: rawRows.length,
             totalProjects: rawRows.length,
+            totalAllProjects,
             totalHours: parseFloat(totalHours.toFixed(2))
         },
         rows

@@ -118,13 +118,32 @@
         `;
     };
 
+    const hasTotalCount = (totalAll) => (
+        totalAll !== null && totalAll !== undefined && Number.isFinite(Number(totalAll))
+    );
+
+    const formatStudentBadgeText = (count, totalAll) => {
+        const safeCount = Number(count || 0);
+        if (hasTotalCount(totalAll)) {
+            return `${safeCount} sinh viên trong tổng số ${Number(totalAll)} sinh viên`;
+        }
+        return `${safeCount} sinh viên`;
+    };
+
     const updateSummaryBox = (summary = {}) => {
         if (els.kpiTeachers) {
             els.kpiTeachers.textContent = (summary.totalTeachers || 0).toLocaleString("vi-VN");
         }
         if (els.kpiStudents) {
-            const count = summary.totalStudents || summary.totalProjects || 0;
-            els.kpiStudents.textContent = count.toLocaleString("vi-VN");
+            const count = summary.totalStudents ?? summary.totalProjects ?? 0;
+            const totalAll = summary.totalAllProjects;
+            if (hasTotalCount(totalAll)) {
+                els.kpiStudents.textContent = `${Number(count).toLocaleString("vi-VN")} / ${Number(totalAll).toLocaleString("vi-VN")}`;
+                els.kpiStudents.title = formatStudentBadgeText(count, totalAll);
+            } else {
+                els.kpiStudents.textContent = Number(count).toLocaleString("vi-VN");
+                els.kpiStudents.title = "";
+            }
         }
         if (els.kpiHours) {
             els.kpiHours.textContent = (summary.totalHours || 0).toLocaleString("vi-VN", {
@@ -137,7 +156,7 @@
     /**
      * Tab 1: Render Theo Giảng Viên (Rowspan theo từng Giảng viên như Hình 2)
      */
-    const renderLecturerTable = (rows = []) => {
+    const renderLecturerTable = (rows = [], departmentTotals = {}) => {
         if (!els.tableHead || !els.tableBody) return;
 
         // Tiêu đề căn giữa, màu xanh dương #007bff theo Hình 2
@@ -173,7 +192,8 @@
                     name: facName,
                     teachers: [],
                     totalHours: 0,
-                    totalStudents: 0
+                    totalStudents: 0,
+                    totalAllProjects: hasTotalCount(departmentTotals[facKey]) ? Number(departmentTotals[facKey]) : null
                 };
                 facultyMap.set(facKey, group);
                 facultyGroups.push(group);
@@ -195,7 +215,7 @@
                         <i class="bi bi-building me-1"></i>
                         <strong>${group.name}</strong>
                         <span class="nckh-v3-group-count">${group.teachers.length} giảng viên</span>
-                        <span class="nckh-v3-group-count">${group.totalStudents} sinh viên</span>
+                        <span class="nckh-v3-group-count">${formatStudentBadgeText(group.totalStudents, group.totalAllProjects)}</span>
                         <span class="nckh-v3-group-count">${group.totalHours.toFixed(2)} tiết</span>
                     </td>
                 </tr>
@@ -318,6 +338,11 @@
         let html = "";
         rows.forEach((row, index) => {
             const facDisplayName = row.khoaDisplayName || row.khoa || "Không xác định";
+            const svCount = row.soSinhVien ?? row.soDoAn ?? 0;
+            const svTotalHtml = hasTotalCount(row.tongSoDoAn)
+                ? `<div class="text-muted small">trong tổng số ${Number(row.tongSoDoAn)}</div>`
+                : "";
+            const svTitle = formatStudentBadgeText(svCount, row.tongSoDoAn);
             html += `
                 <tr>
                     <td class="text-center">${index + 1}</td>
@@ -327,8 +352,8 @@
                     <td class="text-center">
                         <strong class="fs-7">${row.soGiangVien}</strong>
                     </td>
-                    <td class="text-center">
-                        <strong class="fs-7">${row.soSinhVien || row.soDoAn}</strong>
+                    <td class="text-center" title="${svTitle}">
+                        <strong class="fs-7">${svCount}</strong>${svTotalHtml}
                     </td>
                     <td class="text-end">
                         <strong class="text-success fs-7">${Number(row.tongSoTiet).toFixed(2)}</strong>
@@ -435,7 +460,7 @@
                 return;
             }
 
-            const { summary, rows } = result.data;
+            const { summary, rows, departmentTotals } = result.data;
             updateSummaryBox(summary);
 
             if (state.currentTab === "khoa") {
@@ -443,7 +468,7 @@
             } else if (state.currentTab === "hoc-vien") {
                 renderHocVienTable(rows);
             } else {
-                renderLecturerTable(rows || []);
+                renderLecturerTable(rows || [], departmentTotals || {});
             }
         } catch (error) {
             console.error("loadData error:", error);
@@ -533,7 +558,16 @@
 
         if (els.modalKhoaSubtitle) els.modalKhoaSubtitle.textContent = state.currentDeptName;
         if (els.modalKhoaLecturers) els.modalKhoaLecturers.textContent = dept.soGiangVien || 0;
-        if (els.modalKhoaProjects) els.modalKhoaProjects.textContent = dept.soSinhVien || dept.soDoAn || 0;
+        if (els.modalKhoaProjects) {
+            const svCount = dept.soSinhVien ?? dept.soDoAn ?? 0;
+            if (hasTotalCount(dept.tongSoDoAn)) {
+                els.modalKhoaProjects.textContent = `${svCount} / ${dept.tongSoDoAn}`;
+                els.modalKhoaProjects.title = formatStudentBadgeText(svCount, dept.tongSoDoAn);
+            } else {
+                els.modalKhoaProjects.textContent = svCount;
+                els.modalKhoaProjects.title = "";
+            }
+        }
         if (els.modalKhoaHours) els.modalKhoaHours.textContent = Number(dept.tongSoTiet || 0).toFixed(2);
         if (els.modalKhoaSearch) els.modalKhoaSearch.value = "";
 
