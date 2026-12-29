@@ -155,7 +155,9 @@ const getLecturerSummary = async (filters = {}) => withConnection(async (connect
         grandTotalProjects += 1;
         if (teacherName) allLecturersSet.add(teacherName);
 
-        const teacherKey = `${row.id_User || 0}__${teacherName}`;
+        // Phân nhóm theo (khoa của đồ án, giảng viên) để khi xem "Tất cả khoa",
+        // giảng viên hướng dẫn ở nhiều khoa được hiển thị đúng dưới từng khoa và khớp số liệu tab Theo khoa/phòng.
+        const teacherKey = `${facCode}__${row.id_User || 0}__${teacherName}`;
 
         if (!lecturerMap.has(teacherKey)) {
             lecturerMap.set(teacherKey, {

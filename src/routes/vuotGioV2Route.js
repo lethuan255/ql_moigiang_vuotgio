@@ -202,11 +202,12 @@ router.get("/do-an/thong-ke-chinh-thuc", (req, res) => datnStatsController.rende
 router.get("/do-an/du-kien", (req, res) => res.redirect("/v2/vuotgio/do-an/thong-ke-du-kien"));
 router.get("/do-an/chinh-thuc", (req, res) => res.redirect("/v2/vuotgio/do-an/thong-ke-chinh-thuc"));
 router.get("/do-an/stats/filters", (req, res) => datnStatsController.getFilters(req, res));
-router.get("/do-an/stats/giang-vien", enforceKhoaFilter, (req, res) => datnStatsController.getLecturerSummary(req, res));
-router.get("/do-an/stats/giang-vien/:id/chi-tiet", enforceKhoaFilter, (req, res) => datnStatsController.getLecturerDetail(req, res));
-router.get("/do-an/stats/khoa", enforceKhoaFilter, (req, res) => datnStatsController.getDepartmentSummary(req, res));
-router.get("/do-an/stats/hoc-vien", enforceKhoaFilter, (req, res) => datnStatsController.getHocVienSummary(req, res));
-router.get("/do-an/export/stats", enforceKhoaFilter, (req, res) => datnStatsController.exportExcel(req, res));
+// Các API thống kê/xuất Excel ĐATN chỉ đọc: không ép enforceKhoaFilter để user khoa có thể chọn "Tất cả khoa" (xem GV hướng dẫn nhiều khoa)
+router.get("/do-an/stats/giang-vien", (req, res) => datnStatsController.getLecturerSummary(req, res));
+router.get("/do-an/stats/giang-vien/:id/chi-tiet", (req, res) => datnStatsController.getLecturerDetail(req, res));
+router.get("/do-an/stats/khoa", (req, res) => datnStatsController.getDepartmentSummary(req, res));
+router.get("/do-an/stats/hoc-vien", (req, res) => datnStatsController.getHocVienSummary(req, res));
+router.get("/do-an/export/stats", (req, res) => datnStatsController.exportExcel(req, res));
 
 // Hướng dẫn ĐATN cũ (chuyển hướng sang trang chính thức mới hoặc giữ lại API)
 router.get("/huong-dan-datn", (req, res) => res.redirect("/v2/vuotgio/do-an/thong-ke-chinh-thuc"));

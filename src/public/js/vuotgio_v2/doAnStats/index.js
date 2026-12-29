@@ -15,6 +15,7 @@
         currentLecturerId: "",
         currentDeptName: "",
         currentDeptCode: "",
+        khoaFilterInitialized: false,
     };
 
     const els = {
@@ -77,9 +78,7 @@
     const getFilterParams = () => {
         const params = new URLSearchParams();
         params.set("scope", state.scope);
-        const isKhoa = localStorage.getItem('isKhoa') === '1' || localStorage.getItem('isKhoa') === 1;
-        const userKhoa = localStorage.getItem('MaPhongBan') || '';
-        const targetKhoa = (isKhoa && userKhoa) ? userKhoa : (els.khoa ? els.khoa.value : "");
+        const targetKhoa = els.khoa && els.khoa.value ? els.khoa.value : "ALL";
 
         if (els.namHoc && els.namHoc.value) params.set("namHoc", els.namHoc.value);
         if (targetKhoa) params.set("khoa", targetKhoa);
@@ -643,17 +642,19 @@
                     els.khoa.appendChild(opt);
                 });
 
-                const isKhoa = localStorage.getItem('isKhoa') === '1' || localStorage.getItem('isKhoa') === 1;
+                const isKhoa = localStorage.getItem('isKhoa') === '1' || localStorage.getItem('isKhoa') === 'true';
                 const userKhoa = localStorage.getItem('MaPhongBan') || '';
-                if (isKhoa && userKhoa) {
-                    els.khoa.value = userKhoa;
-                    els.khoa.disabled = true;
-                } else {
-                    if (curVal && Array.from(els.khoa.options).some((o) => o.value === curVal)) {
-                        els.khoa.value = curVal;
+                const optionValues = Array.from(els.khoa.options).map((o) => o.value);
+                if (!state.khoaFilterInitialized) {
+                    if (isKhoa && userKhoa && optionValues.includes(userKhoa)) {
+                        els.khoa.value = userKhoa;
                     }
-                    els.khoa.disabled = false;
+                    state.khoaFilterInitialized = true;
+                } else if (curVal && optionValues.includes(curVal)) {
+                    els.khoa.value = curVal;
                 }
+                // Luôn cho phép chọn "Tất cả khoa" (xem giảng viên hướng dẫn ở nhiều khoa)
+                els.khoa.disabled = false;
             }
 
             // Hệ đào tạo

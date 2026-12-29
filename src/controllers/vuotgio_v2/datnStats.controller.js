@@ -8,15 +8,11 @@
 const statsService = require("../../services/vuotgio_v2/datnStats.service");
 const exportService = require("../../services/vuotgio_v2/datnExport.service");
 
-const resolveFacultyScope = (req, targetKhoa) => {
-    const isKhoa = req.session?.isKhoa;
-    const maPhongBan = req.session?.MaPhongBan;
-    const role = req.session?.role || req.session?.Quyen || "";
-    const isAdmin = role === "Trợ lý" || role === "Lãnh đạo phòng" || role === "admin" || role === "ADMIN";
-    if ((isKhoa === 1 || isKhoa === "1") && !isAdmin && maPhongBan) {
-        return maPhongBan;
-    }
-    return targetKhoa || "ALL";
+// Trang thống kê ĐATN chỉ đọc: cho phép user thuộc khoa chọn xem "Tất cả khoa" hoặc khoa khác
+// để theo dõi giảng viên hướng dẫn ở nhiều khoa.
+const resolveFacultyScope = (_req, targetKhoa) => {
+    const normalized = typeof targetKhoa === "string" ? targetKhoa.trim() : "";
+    return normalized || "ALL";
 };
 
 class DatnStatsController {
